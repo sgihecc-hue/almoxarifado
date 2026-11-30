@@ -384,7 +384,7 @@ export function VencimentosABaixar() {
                       </span>
                       {isWarehouse && (
                         <span className="text-xs font-medium" style={{ color: cfg.badge }}>
-                          {dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}
+                          {dias <= 0 ? 'vence hoje' : dias === 1 ? 'falta 1 dia' : `faltam ${dias} dias`}
                         </span>
                       )}
                     </div>
