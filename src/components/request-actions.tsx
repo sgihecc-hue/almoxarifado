@@ -432,11 +432,40 @@ export function RequestActions({ request, onUpdate }: RequestActionsProps) {
       setShowLoteDialog(true)
       return
     }
+    // Saldo do ESTOQUE QUE ATENDE (mesma regra da RPC atender_solicitacao_farmacia:
+    // source_location_id > local do setor de destino > CAF). Antes lia
+    // pharmacy_items.current_stock (campo global, zerado) e acusava "saldo 0"
+    // com 28 no lote da Satelite 2 (Andressa 30/11, pedido 50774).
+    let saldoLocal: Record<string, number> | null = null
+    try {
+      const r = request as unknown as { source_location_id?: string | null; destination_department_id?: string | null }
+      let loc = r.source_location_id || null
+      if (!loc && r.destination_department_id) {
+        const { data } = await supabase.rpc('fn_local_do_setor', { p_department_id: r.destination_department_id })
+        loc = (data as string | null) || null
+      }
+      if (!loc) {
+        const { data } = await supabase.from('stock_locations').select('id').eq('code', 'CAF').maybeSingle()
+        loc = (data as { id: string } | null)?.id || null
+      }
+      const ids = (request.request_items || []).map((it) => it.item?.id).filter(Boolean) as string[]
+      if (loc && ids.length) {
+        const { data, error } = await supabase.from('item_stocks').select('item_id, quantity').eq('location_id', loc).in('item_id', ids)
+        if (error) throw error
+        saldoLocal = {}
+        for (const s of (data || []) as Array<{ item_id: string; quantity: number }>) saldoLocal[s.item_id] = Number(s.quantity) || 0
+      }
+    } catch (e) {
+      console.error('Saldo do estoque de origem:', e)
+      saldoLocal = null
+    }
     const semSaldo = (request.request_items || [])
       .map((it) => ({
         nome: it.item?.name || '(item)',
         pedido: fornecidos[it.id] || 0,
-        saldo: Number(it.item?.current_stock) || 0,
+        saldo: saldoLocal
+          ? (saldoLocal[it.item?.id as string] ?? 0)
+          : Number(it.item?.current_stock) || 0,
       }))
       .filter((x) => x.pedido > 0 && x.pedido > x.saldo)
     if (semSaldo.length > 0) {
