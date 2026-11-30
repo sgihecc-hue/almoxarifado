@@ -209,6 +209,18 @@ class TVRequestService {
           }
         })
 
+      // Saldo do ESTOQUE QUE ATENDE (CAF ou satelite). pharmacy_items.current_stock
+      // e o espelho da CAF: pedido atendido por satelite mostrava o saldo da CAF.
+      // A TV roda sem login (item_stocks so p/ authenticated), por isso a RPC.
+      if (req.type === 'pharmacy' && items.length > 0) {
+        const { data: saldos, error: eSaldo } = await supabase.rpc('tv_saldo_itens_pedido', { p_request_id: req.id })
+        if (eSaldo) console.error('TV: saldo do estoque que atende:', eSaldo)
+        else {
+          const m = new Map(((saldos || []) as Array<{ item_id: string; saldo: number }>).map((x) => [x.item_id, Number(x.saldo) || 0]))
+          for (const it of items) if (it.item_type === 'pharmacy' && m.has(it.item_id)) it.item_current_stock = m.get(it.item_id) as number
+        }
+      }
+
       return {
         id: req.id,
         type: req.type,

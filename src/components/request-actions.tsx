@@ -434,7 +434,7 @@ export function RequestActions({ request, onUpdate }: RequestActionsProps) {
     }
     // Saldo do ESTOQUE QUE ATENDE (mesma regra da RPC atender_solicitacao_farmacia:
     // source_location_id > local do setor de destino > CAF). Antes lia
-    // pharmacy_items.current_stock (campo global, zerado) e acusava "saldo 0"
+    // pharmacy_items.current_stock (espelho do saldo da CAF) e acusava "saldo 0"
     // com 28 no lote da Satelite 2 (Andressa 30/11, pedido 50774).
     let saldoLocal: Record<string, number> | null = null
     try {

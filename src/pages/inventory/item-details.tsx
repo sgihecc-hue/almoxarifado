@@ -929,7 +929,8 @@ export function ItemDetails() {
       {/* Stock Configuration Dialog */}
       {item && (
         <StockConfigDialog
-          item={item}
+          // Saldo do estoque ativo (o current_stock do cadastro e o espelho da CAF)
+          item={{ ...item, current_stock: saldoExibido }}
           type={type}
           open={showConfigDialog}
           onOpenChange={setShowConfigDialog}
