@@ -164,7 +164,9 @@ export function ReceiptConfirmation() {
       const mapped: DeliveredRequest[] = scoped
         .map((req: any) => {
           const items: RequestItem[] = (req.request_items || [])
-            .filter((ri: any) => ri.warehouse_item && !jaRecebidos.has(ri.id))
+            // supplied_quantity = 0: o almoxarifado nao mandou o item, nao ha
+            // o que receber (o banco recusa). Antes ficava na lista pra sempre.
+            .filter((ri: any) => ri.warehouse_item && !jaRecebidos.has(ri.id) && ri.supplied_quantity !== 0)
             .map((ri: any) => {
               const item = ri.warehouse_item
               // O que o almoxarifado declarou ter liberado. Fica SO como
@@ -317,22 +319,26 @@ export function ReceiptConfirmation() {
       setConfirming(req.id)
 
       // Confirmacao PARCIAL: manda so o que foi conferido. Item marcado como
-      // "nao recebido" fica de fora e continua pendente — antes, um unico item
-      // faltando travava o pedido inteiro e os que chegaram nunca eram
-      // creditados. Quem esquecer de preencher ve TODOS os faltantes de uma
-      // vez, em vez de descobrir um por clique.
+      // "nao chegou" vai como nao_chegou: o banco fecha o item sem creditar
+      // nada e ele sai da lista (antes ficava pendente pra sempre, 02/12).
+      // Quantidade vazia ou zero deixa o item pendente pra conferir depois.
+      // Quem esquecer de preencher ve TODOS os faltantes de uma vez.
       const semQuantidade: string[] = []
       const acimaDoFornecido: string[] = []
       const conversoes: string[] = []
+      const naoChegou: string[] = []
       const payload: Array<Record<string, unknown>> = []
 
       for (const item of req.items) {
         const f = forms[item.id]
-        if (f?.nao_recebido) continue
+        if (f?.nao_recebido) {
+          naoChegou.push(item.item_name)
+          payload.push({ request_item_id: item.id, item_id: f.item_id, nao_chegou: true })
+          continue
+        }
         const qtd = lerQuantidade(f?.quantity)
-        // Zero digitado = nao chegou (fica pendente, igual marcar "nao chegou").
-        // Antes o 0 contava como "sem quantidade" e travava a confirmacao
-        // (pedido 50204, 04/11).
+        // Zero digitado = fica pendente (nao trava a confirmacao dos outros,
+        // pedido 50204, 04/11). Pra fechar o item, marcar "nao chegou".
         if (qtd === 0) continue
         if (qtd === null || qtd < 0) {
           semQuantidade.push(item.item_name)
@@ -375,10 +381,14 @@ export function ReceiptConfirmation() {
         throw new Error(`Quantidade recebida maior que o fornecido pelo almoxarifado — confira a contagem ou o fator: ${acimaDoFornecido.join('; ')}`)
       }
       if (payload.length === 0) {
-        throw new Error('Nenhum item conferido. Informe a quantidade de pelo menos um item.')
+        throw new Error('Nenhum item conferido. Informe a quantidade de pelo menos um item ou marque "não chegou".')
       }
       if (conversoes.length > 0 &&
           !window.confirm(`Confirme a conversão de unidade:\n\n${conversoes.join('\n')}\n\nO estoque da ${activeStock.label} será creditado nessas quantidades.`)) {
+        return
+      }
+      if (naoChegou.length > 0 &&
+          !window.confirm(`${naoChegou.length === 1 ? 'Este item será fechado' : `Estes ${naoChegou.length} itens serão fechados`} como NÃO CHEGOU e ${naoChegou.length === 1 ? 'sai' : 'saem'} da lista, sem entrar no estoque:\n\n${naoChegou.slice(0, 15).join('\n')}${naoChegou.length > 15 ? `\n... e mais ${naoChegou.length - 15}` : ''}`)) {
         return
       }
 
@@ -389,13 +399,13 @@ export function ReceiptConfirmation() {
       })
       if (error) throw error
 
+      const creditados = payload.length - naoChegou.length
       const pendentes = req.items.length - payload.length
-      showToast(
-        pendentes > 0
-          ? `${payload.length} ${payload.length === 1 ? 'item creditado' : 'itens creditados'}. ${pendentes} ${pendentes === 1 ? 'continua pendente' : 'continuam pendentes'}.`
-          : 'Recebimento registrado e estoque creditado!',
-        'success',
-      )
+      const partes: string[] = []
+      if (creditados > 0) partes.push(`${creditados} ${creditados === 1 ? 'item creditado' : 'itens creditados'}`)
+      if (naoChegou.length > 0) partes.push(`${naoChegou.length} como não chegou`)
+      if (pendentes > 0) partes.push(`${pendentes} ${pendentes === 1 ? 'continua pendente' : 'continuam pendentes'}`)
+      showToast(partes.join('. ') + '.', 'success')
       // Recarrega em vez de remover o pedido: numa confirmacao parcial ele
       // precisa continuar na lista, mostrando so o que ainda falta conferir.
       await loadMaterialRequests()
