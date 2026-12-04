@@ -67,8 +67,8 @@ function erroLinha(q: string): string | null {
   return null
 }
 
-// Bonificação e Comodato: Rafaela 20/10.
-const ENTRY_TYPES = ['Compra', 'Empréstimo', 'Doação', 'Permuta', 'Consignado', 'Troca de validade', 'Bonificação', 'Comodato'] as const
+// Bonificação e Comodato: Rafaela 20/10. Devolução: Anderson 04/12.
+const ENTRY_TYPES = ['Compra', 'Empréstimo', 'Doação', 'Permuta', 'Consignado', 'Troca de validade', 'Bonificação', 'Comodato', 'Devolução'] as const
 // 'Inventário' nao entra em ENTRY_TYPES pra nao aparecer no Almoxarifado —
 // so o tipo precisa conhece-lo, porque a Satelite Terreo usa esta tela.
 type EntryType = typeof ENTRY_TYPES[number] | 'Inventário'
