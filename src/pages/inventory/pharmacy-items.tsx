@@ -16,6 +16,8 @@ interface LotRow {
   batch_number: string
   expiry_date: string | null
   current_quantity: number
+  // Lote de consignação: está na CAF mas é do fornecedor (11/12/2026).
+  consignado?: boolean
 }
 import { AdvancedFilters } from '@/components/inventory/advanced-filters'
 import { EditStockDialog } from '@/components/inventory/edit-stock-dialog'
@@ -283,7 +285,7 @@ export function PharmacyItems({ locationId, locationName, catalogoFarmacia = fal
       const data = await buscarTodas<LinhaLote>((de, ate) => {
         let query = supabase
           .from('expiry_tracking')
-          .select('id, item_id, batch_number, expiry_date, current_quantity')
+          .select('id, item_id, batch_number, expiry_date, current_quantity, consignado')
           .gt('current_quantity', 0)
         if (effectiveLocationId) query = query.eq('location_id', effectiveLocationId)
         return query
@@ -297,6 +299,7 @@ export function PharmacyItems({ locationId, locationName, catalogoFarmacia = fal
           batch_number: row.batch_number,
           expiry_date: row.expiry_date,
           current_quantity: row.current_quantity,
+          consignado: !!row.consignado,
         })
         result.set(row.item_id, list)
       }
@@ -853,6 +856,7 @@ export function PharmacyItems({ locationId, locationName, catalogoFarmacia = fal
                                   <option key={`${l.batch_number}-${idx}`} value={idx}>
                                     {idx === 0 ? '★ ' : ''}{l.batch_number}
                                     {l.current_quantity ? ` (${l.current_quantity})` : ''}
+                                    {l.consignado ? ' · CONSIGNADO' : ''}
                                   </option>
                                 ))}
                               </select>
@@ -1104,6 +1108,14 @@ export function PharmacyItems({ locationId, locationName, catalogoFarmacia = fal
                             <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold">FEFO</span>
                           )}
                           <span className="font-semibold text-gray-900">Lote {lot.batch_number}</span>
+                          {lot.consignado && (
+                            <span
+                              className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-bold"
+                              title="Lote consignado: está na CAF mas pertence ao fornecedor"
+                            >
+                              CONSIGNADO
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-4 text-xs">
                           <span className="text-gray-600">

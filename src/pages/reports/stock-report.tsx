@@ -36,11 +36,13 @@ interface StockItem {
 // Lote com saldo, do MESMO estoque que o relatorio soma (todos os estoques da
 // farmacia: CAF + satelites; almoxarifado central no almox) — senao a soma dos
 // lotes nao bate com o "Estoque Atual". Pedido de 22/09/2026: exportar lote e validade.
-interface LoteSaldo { lote: string; validade: string | null; qtd: number }
+// consignado: lote de consignação (CAF). Fica marcado em tudo que o relatório mostra (11/12/2026).
+interface LoteSaldo { lote: string; validade: string | null; qtd: number; consignado?: boolean }
 
 const dataBR = (d: string | null | undefined) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '')
 const textoLotes = (ls: LoteSaldo[]) =>
-  ls.map((l) => `${l.lote}${l.validade ? ` (${dataBR(l.validade)})` : ''}: ${l.qtd}`).join('; ')
+  ls.map((l) => `${l.consignado ? '[CONSIGNADO] ' : ''}${l.lote}${l.validade ? ` (${dataBR(l.validade)})` : ''}: ${l.qtd}`).join('; ')
+const qtdConsignada = (ls: LoteSaldo[]) => ls.reduce((a, l) => a + (l.consignado ? l.qtd : 0), 0)
 const validadeMaisProxima = (ls: LoteSaldo[]) =>
   ls.map((l) => l.validade).filter(Boolean).sort()[0] ?? null
 
@@ -191,12 +193,12 @@ export function StockReport({ type }: StockReportProps) {
   // Lotes com saldo do estoque do relatorio. Paginado: o Supabase devolve no
   // maximo 1000 linhas por consulta.
   async function loadLotes(locationIds: string[]) {
-    type LinhaLote = { id: string; item_id: string; batch_number: string | null; expiry_date: string | null; current_quantity: number }
+    type LinhaLote = { id: string; item_id: string; batch_number: string | null; expiry_date: string | null; current_quantity: number; consignado: boolean }
     const mapa = new Map<string, LoteSaldo[]>()
     if (locationIds.length) {
       const linhas = await buscarTodas<LinhaLote>((de, ate) =>
         supabase.from('expiry_tracking')
-          .select('id, item_id, batch_number, expiry_date, current_quantity')
+          .select('id, item_id, batch_number, expiry_date, current_quantity, consignado')
           .in('location_id', locationIds).gt('current_quantity', 0)
           .order('expiry_date', { ascending: true, nullsFirst: false })
           .order('id')
@@ -204,7 +206,7 @@ export function StockReport({ type }: StockReportProps) {
       )
       for (const r of linhas) {
         const lista = mapa.get(r.item_id) || []
-        lista.push({ lote: r.batch_number || 's/ lote', validade: r.expiry_date, qtd: Number(r.current_quantity) })
+        lista.push({ lote: r.batch_number || 's/ lote', validade: r.expiry_date, qtd: Number(r.current_quantity), consignado: !!r.consignado })
         mapa.set(r.item_id, lista)
       }
     }
@@ -353,6 +355,7 @@ td.n,th.n{text-align:right}tfoot td{font-weight:bold;background:#fafafa}</style>
         'Valor Total': item.current_stock * precoDe(item),
         'Status': status.label,
         'Lotes': textoLotes(lotesDoItem(item)),
+        'Qtd consignada (não é do hospital)': qtdConsignada(lotesDoItem(item)),
         'Validade mais proxima': dataBR(validadeMaisProxima(lotesDoItem(item))),
       }
       // Farmacia: saldo de cada estoque (CAF, SAT_1, SAT_2, SAT_T), no fim
@@ -391,10 +394,11 @@ td.n,th.n{text-align:right}tfoot td{font-weight:bold;background:#fafafa}</style>
         'Lote': l.lote,
         'Validade': dataBR(l.validade),
         'Quantidade no lote': l.qtd,
+        'Consignado': l.consignado ? 'SIM - CONSIGNADO' : 'Não',
       })))
     if (porLote.length) {
       const wsLote = XLSX.utils.json_to_sheet(porLote)
-      wsLote['!cols'] = [{ wch: 20 }, { wch: 55 }, { wch: 8 }, { wch: 18 }, { wch: 12 }, { wch: 18 }]
+      wsLote['!cols'] = [{ wch: 20 }, { wch: 55 }, { wch: 8 }, { wch: 18 }, { wch: 12 }, { wch: 18 }, { wch: 18 }]
       if (wsLote['!ref']) wsLote['!autofilter'] = { ref: wsLote['!ref'] }
       XLSX.utils.book_append_sheet(wb, wsLote, 'Por lote')
     }
@@ -403,7 +407,7 @@ td.n,th.n{text-align:right}tfoot td{font-weight:bold;background:#fafafa}</style>
     // coluna, filtro no cabecalho e dinheiro com 2 casas.
     ws['!cols'] = [
       { wch: 20 }, { wch: 55 }, { wch: 22 }, ...(type === 'pharmacy' ? [{ wch: 24 }] : []), { wch: 8 }, { wch: 13 }, { wch: 13 },
-      { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 60 }, { wch: 20 },
+      { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 60 }, { wch: 22 }, { wch: 20 },
     ]
     if (ws['!ref']) ws['!autofilter'] = { ref: ws['!ref'] }
     const faixa = XLSX.utils.decode_range(ws['!ref'] || 'A1')
@@ -590,7 +594,17 @@ td.n,th.n{text-align:right}tfoot td{font-weight:bold;background:#fafafa}</style>
                     }}
                   >
                     <td className="px-4 py-3 text-sm" style={{ color: txtMut }}>{item.code}</td>
-                    <td className="px-4 py-3 text-sm font-medium" style={{ color: txt }}>{item.name}</td>
+                    <td className="px-4 py-3 text-sm font-medium" style={{ color: txt }}>
+                      {item.name}
+                      {qtdConsignada(lotesDoItem(item)) > 0 && (
+                        <span
+                          className="ml-2 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 align-middle"
+                          title="Parte deste saldo é CONSIGNADA: está na CAF mas pertence ao fornecedor"
+                        >
+                          CONSIGNADO: {qtdConsignada(lotesDoItem(item))}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-sm" style={{ color: txtSec }}>{item.category}</td>
                     <td className="px-4 py-3 text-sm" style={{ color: txtMut }}>{item.unit}</td>
                     {type === 'pharmacy' && locais.map((l) => (

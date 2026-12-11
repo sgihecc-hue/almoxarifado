@@ -1,5 +1,5 @@
 // =====================================================================
-// Emprestimos / Doacoes / Permutas
+// Empréstimos / Doações / Permutas
 // Gerencia a tabela `loans` (com `loan_items`).
 // Permite criar novos registros e gerar PDF para impressao.
 // Categorias: emprestimo | doacao | permuta | troca_validade
@@ -18,6 +18,7 @@ import {
   Printer,
   Search,
   Trash2,
+  Pencil,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/auth'
 import { useModule } from '@/contexts/module'
@@ -29,18 +30,22 @@ import { getErrorMessage } from '@/lib/utils/error-messages'
 
 // ---------- Tipos ----------
 
-type LoanCategory = 'emprestimo' | 'doacao' | 'permuta' | 'troca_validade'
+type LoanCategory = 'emprestimo' | 'doacao' | 'permuta' | 'troca_validade' | 'consignacao'
 
 const CATEGORY_LABEL: Record<LoanCategory, string> = {
-  emprestimo: 'Emprestimo',
-  doacao: 'Doacao',
+  emprestimo: 'Empréstimo',
+  doacao: 'Doação',
   permuta: 'Permuta',
   troca_validade: 'Troca de Validade',
+  // Só farmácia (11/12/2026): o fornecedor manda, entra na CAF com o lote marcado CONSIGNADO.
+  consignacao: 'Consignação',
 }
 
 interface LoanItem {
   id?: string
   loan_id?: string
+  // 'recebendo' = o que chega em troca na permuta da farmácia (entra na CAF). 11/12/2026.
+  direcao?: 'enviando' | 'recebendo'
   item_id: string | null
   item_nome: string
   batch_number: string
@@ -60,6 +65,7 @@ interface Loan {
   saida_id?: string | null
   observacao: string | null
   contrapartida?: string | null
+  entrada_rodada?: string | null
   created_by: string | null
   created_at: string
   loan_items: LoanItem[]
@@ -160,6 +166,13 @@ export function EmprestimosAbertos() {
   const [formItems, setFormItems] = useState<LoanItem[]>([emptyItem()])
   const [itemSearches, setItemSearches] = useState<Record<number, string>>({})
   const [showDropdowns, setShowDropdowns] = useState<Record<number, boolean>>({})
+  // Permuta da farmácia: o que chega em troca, com os mesmos campos do que sai.
+  // Ao salvar, entra no estoque da CAF (11/12/2026).
+  const [recebidos, setRecebidos] = useState<LoanItem[]>([])
+  const [recSearches, setRecSearches] = useState<Record<number, string>>({})
+  const [recDropdowns, setRecDropdowns] = useState<Record<number, boolean>>({})
+  // Registro em edição (só farmácia). null = novo.
+  const [editando, setEditando] = useState<Loan | null>(null)
 
   // Itens do catálogo do módulo ativo para busca (farmácia ou almoxarifado).
   // 09/10/2026: no almox a tela só achava itens da farmácia (Rafaela).
@@ -168,6 +181,11 @@ export function EmprestimosAbertos() {
   const modulo: 'farmacia' | 'almoxarifado' =
     (activeModule ?? homeModule) === 'almoxarifado' ? 'almoxarifado' : 'farmacia'
   const [pharmacyItems, setPharmacyItems] = useState<PharmacyItemRow[]>([])
+  const isFarmacia = modulo === 'farmacia'
+  // Itens que CHEGAM: permuta (o que vem em troca) e consignação (o que o
+  // fornecedor deixa). Na consignação nada sai, então não há bloco Enviando.
+  const recebeNaPermuta = isFarmacia && (categoria === 'permuta' || categoria === 'consignacao')
+  const soRecebe = isFarmacia && categoria === 'consignacao'
 
   // Loan selecionado para impressao
   const [printLoan, setPrintLoan] = useState<Loan | null>(null)
@@ -180,8 +198,8 @@ export function EmprestimosAbertos() {
       const { data, error: err } = await supabase
         .from('loans')
         .select(
-          `id, loan_number, destino, categoria, status, observacao, contrapartida, created_by, created_at, modulo, saida_id,
-           loan_items ( id, loan_id, item_id, item_nome, batch_number, expiry_date, quantity, valor_unit, valor_total )`
+          `id, loan_number, destino, categoria, status, observacao, contrapartida, created_by, created_at, modulo, saida_id, entrada_rodada,
+           loan_items ( id, loan_id, direcao, item_id, item_nome, batch_number, expiry_date, quantity, valor_unit, valor_total )`
         )
         .eq('modulo', modulo)
         .order('created_at', { ascending: false })
@@ -234,14 +252,15 @@ export function EmprestimosAbertos() {
   const chaveRascunho = `sgi:rascunho-emprestimo:${modulo}`
   const temConteudo = destino.trim() !== '' || formItems.some((fi) => fi.item_nome.trim() !== '')
 
+  // Rascunho só do registro novo; a edição parte sempre do que está gravado.
   useEffect(() => {
-    if (!showModal) return
+    if (!showModal || editando) return
     try {
       if (temConteudo) {
-        localStorage.setItem(chaveRascunho, JSON.stringify({ destino, categoria, observacao, contrapartida, formItems, itemSearches }))
+        localStorage.setItem(chaveRascunho, JSON.stringify({ destino, categoria, observacao, contrapartida, formItems, itemSearches, recebidos, recSearches }))
       }
     } catch { /* sem armazenamento: segue sem rascunho */ }
-  }, [showModal, temConteudo, chaveRascunho, destino, categoria, observacao, contrapartida, formItems, itemSearches])
+  }, [showModal, editando, temConteudo, chaveRascunho, destino, categoria, observacao, contrapartida, formItems, itemSearches, recebidos, recSearches])
 
   const limparRascunho = () => {
     try { localStorage.removeItem(chaveRascunho) } catch { /* ignora */ }
@@ -258,14 +277,51 @@ export function EmprestimosAbertos() {
     setFormItems(ok ? r.formItems : [emptyItem()])
     setItemSearches(ok ? r.itemSearches ?? {} : {})
     setShowDropdowns({})
+    setRecebidos(ok && Array.isArray(r.recebidos) ? r.recebidos : [])
+    setRecSearches(ok ? r.recSearches ?? {} : {})
+    setRecDropdowns({})
+    setEditando(null)
+    setFormError('')
+    setShowModal(true)
+  }
+
+  // Editar (farmácia, 11/12/2026): abre o modal com o que está gravado.
+  const abrirEdicao = (loan: Loan) => {
+    const itens = loan.loan_items ?? []
+    const env = itens.filter((li) => li.direcao !== 'recebendo')
+    const rec = itens.filter((li) => li.direcao === 'recebendo')
+    const paraForm = (li: LoanItem): LoanItem => ({
+      item_id: li.item_id,
+      item_nome: li.item_nome ?? '',
+      batch_number: li.batch_number ?? '',
+      expiry_date: li.expiry_date ?? '',
+      quantity: Number(li.quantity) || 0,
+      valor_unit: li.valor_unit != null ? Number(li.valor_unit) : null,
+      valor_total: li.valor_total != null ? Number(li.valor_total) : null,
+    })
+    setEditando(loan)
+    setDestino(loan.destino)
+    setCategoria(loan.categoria)
+    setObservacao(loan.observacao ?? '')
+    setContrapartida(loan.contrapartida ?? '')
+    const envForm = env.length ? env.map(paraForm) : [emptyItem()]
+    setFormItems(envForm)
+    setItemSearches(Object.fromEntries(envForm.map((fi, i) => [i, fi.item_nome])))
+    setShowDropdowns({})
+    const recForm = rec.map(paraForm)
+    setRecebidos(recForm)
+    setRecSearches(Object.fromEntries(recForm.map((fi, i) => [i, fi.item_nome])))
+    setRecDropdowns({})
     setFormError('')
     setShowModal(true)
   }
 
   // Fechar só pelo X/Cancelar, e com confirmação se já tem algo preenchido.
   const fecharModal = () => {
-    if (temConteudo && !window.confirm('Descartar o que foi preenchido neste empréstimo?')) return
-    limparRascunho()
+    const msg = editando ? 'Descartar as alterações deste registro?' : 'Descartar o que foi preenchido neste empréstimo?'
+    if (temConteudo && !window.confirm(msg)) return
+    if (!editando) limparRascunho()
+    setEditando(null)
     setShowModal(false)
   }
 
@@ -293,6 +349,44 @@ export function EmprestimosAbertos() {
     setItemSearches((m) => ({ ...m, [idx]: pi.name }))
     setShowDropdowns((m) => ({ ...m, [idx]: false }))
     void preencherLote(idx, pi.id)
+  }
+
+  // Itens que chegam na permuta (farmácia). Lote e validade são os do
+  // material recebido, digitados: não puxa lote do estoque como no envio.
+  const updateRecebido = (idx: number, patch: Partial<LoanItem>) => {
+    setRecebidos((prev) => {
+      const next = [...prev]
+      next[idx] = { ...next[idx], ...patch }
+      if (patch.quantity !== undefined || patch.valor_unit !== undefined) {
+        const vu = next[idx].valor_unit
+        next[idx].valor_total = vu != null ? next[idx].quantity * vu : null
+      }
+      return next
+    })
+  }
+
+  const selectRecebido = (idx: number, pi: PharmacyItemRow) => {
+    const qty = recebidos[idx]?.quantity ?? 1
+    updateRecebido(idx, {
+      item_id: pi.id,
+      item_nome: pi.name,
+      valor_unit: pi.price ?? null,
+      valor_total: pi.price != null ? qty * pi.price : null,
+    })
+    setRecSearches((m) => ({ ...m, [idx]: pi.name }))
+    setRecDropdowns((m) => ({ ...m, [idx]: false }))
+  }
+
+  const removerRecebido = (idx: number) => {
+    const reindex = <T,>(m: Record<number, T>) =>
+      Object.fromEntries(
+        Object.entries(m)
+          .filter(([k]) => Number(k) !== idx)
+          .map(([k, v]) => [Number(k) > idx ? Number(k) - 1 : Number(k), v])
+      ) as Record<number, T>
+    setRecebidos((prev) => prev.filter((_, i) => i !== idx))
+    setRecSearches((m) => reindex(m))
+    setRecDropdowns((m) => reindex(m))
   }
 
   // Lote e validade automáticos (Rafaela, 09/10): o lote com saldo que vence
@@ -332,20 +426,20 @@ export function EmprestimosAbertos() {
     if (salvandoRef.current) return
     setFormError('')
     if (!destino.trim()) {
-      setFormError('Destino obrigatorio.')
+      setFormError('Destino obrigatório.')
       return
     }
-    if (formItems.length === 0) {
+    if (!soRecebe && formItems.length === 0) {
       setFormError('Adicione pelo menos um item.')
       return
     }
-    for (const [i, fi] of formItems.entries()) {
+    for (const [i, fi] of (soRecebe ? [] : formItems).entries()) {
       if (!fi.item_nome.trim()) {
-        setFormError(`Item ${i + 1}: nome obrigatorio.`)
+        setFormError(`Item ${i + 1}: nome obrigatório.`)
         return
       }
       if (fi.quantity <= 0) {
-        setFormError(`Item ${i + 1}: quantidade invalida.`)
+        setFormError(`Item ${i + 1}: quantidade inválida.`)
         return
       }
     }
@@ -356,6 +450,72 @@ export function EmprestimosAbertos() {
         setFormError(`Item ${semItem + 1}: escolha o produto na lista (precisa ser do cadastro para dar saída no estoque).`)
         return
       }
+    }
+
+    // Farmácia: grava (novo ou edição) numa transação no banco. Na permuta, o
+    // que chega entra na CAF com lote e validade; editar refaz essa entrada só
+    // se os recebidos mudaram; dá erro claro se parte já saiu da CAF.
+    if (isFarmacia) {
+      if (recebeNaPermuta) {
+        if (recebidos.length === 0) {
+          setFormError(soRecebe
+            ? 'Consignação: adicione os itens consignados (botão "Adicionar item recebido").'
+            : 'Permuta: adicione o que está chegando em troca (botão "Adicionar item recebido").')
+          return
+        }
+        for (const [i, r] of recebidos.entries()) {
+          const nome = r.item_nome.trim() || `recebido ${i + 1}`
+          if (!r.item_id) { setFormError(`Recebido ${i + 1}: escolha o medicamento na lista (precisa ser do cadastro para entrar na CAF).`); return }
+          if (!r.quantity || r.quantity <= 0) { setFormError(`Recebido "${nome}": quantidade inválida.`); return }
+          if (!r.batch_number.trim()) { setFormError(`Recebido "${nome}": informe o lote.`); return }
+          if (!r.expiry_date) { setFormError(`Recebido "${nome}": informe a validade.`); return }
+        }
+      }
+      salvandoRef.current = true
+      setSaving(true)
+      try {
+        const linha = (fi: LoanItem) => ({
+          item_id: fi.item_id,
+          item_nome: fi.item_nome.trim(),
+          batch_number: fi.batch_number.trim() || null,
+          expiry_date: fi.expiry_date || null,
+          quantity: fi.quantity,
+          valor_unit: fi.valor_unit,
+          valor_total: fi.valor_total,
+        })
+        const { data, error: rpcErr } = await supabase.rpc('emprestimo_farmacia_salvar', {
+          p_loan_id: editando?.id ?? null,
+          p_dados: {
+            destino: destino.trim(),
+            categoria,
+            observacao: observacao.trim() || null,
+            contrapartida: categoria === 'troca_validade' ? contrapartida.trim() || null : null,
+            itens: soRecebe ? [] : formItems.map(linha),
+            recebidos: recebeNaPermuta ? recebidos.map(linha) : [],
+          },
+        })
+        if (rpcErr) throw rpcErr
+        const loanId = (data as { id: string }).id
+        if (!editando) limparRascunho()
+        setEditando(null)
+        setShowModal(false)
+        await loadLoans()
+        if (!editando) {
+          const { data: novo } = await supabase
+            .from('loans')
+            .select(`id, loan_number, destino, categoria, status, observacao, contrapartida, created_by, created_at, modulo, saida_id, entrada_rodada,
+                     loan_items ( id, loan_id, direcao, item_id, item_nome, batch_number, expiry_date, quantity, valor_unit, valor_total )`)
+            .eq('id', loanId)
+            .maybeSingle()
+          if (novo) handlePrint(novo as Loan)
+        }
+      } catch (e: any) {
+        setFormError(getErrorMessage(e))
+      } finally {
+        salvandoRef.current = false
+        setSaving(false)
+      }
+      return
     }
 
     salvandoRef.current = true
@@ -474,6 +634,29 @@ Motivo do estorno:`)
     }
   }
 
+  // Excluir (farmácia, 11/12/2026): só gestor/admin (o banco confere de novo).
+  // Se a permuta deu entrada na CAF, essa entrada é anulada junto; se parte do
+  // material já saiu da CAF, o banco recusa e explica.
+  const excluir = async (loan: Loan) => {
+    if (loan.modulo !== 'farmacia' || !podeEstornar) return
+    const recebeu = (loan.loan_items ?? []).some((li) => li.direcao === 'recebendo') && !!loan.entrada_rodada
+    const motivo = window.prompt(
+      `Excluir o nº ${loan.loan_number} (${loan.destino})?` +
+      (recebeu ? '\nO que entrou na CAF por esta permuta sai do estoque.' : '') +
+      '\n\nMotivo da exclusão:'
+    )
+    if (motivo === null) return
+    if (motivo.trim().length < 3) { setError('Informe o motivo da exclusão (mínimo 3 caracteres).'); return }
+    try {
+      setError('')
+      const { error: err } = await supabase.rpc('emprestimo_farmacia_excluir', { p_loan_id: loan.id, p_motivo: motivo.trim() })
+      if (err) throw err
+      await loadLoans()
+    } catch (e: any) {
+      setError(getErrorMessage(e))
+    }
+  }
+
   const handlePrint = (loan: Loan) => {
     setPrintLoan(loan)
     setTimeout(() => window.print(), 200)
@@ -572,9 +755,9 @@ Motivo do estorno:`)
                 className="text-2xl font-bold flex items-center gap-2"
                 style={{ color: txt }}
               >
-                <Handshake size={22} /> Emprestimos / Doacoes</h1>
+                <Handshake size={22} /> Empréstimos / Doações</h1>
               <p className="text-sm" style={{ color: txtSec }}>
-                Controle de saidas por emprestimo, doacao, permuta e troca de
+                Controle de saídas por empréstimo, doação, permuta e troca de
                 validade.
               </p>
             </div>
@@ -584,7 +767,7 @@ Motivo do estorno:`)
             onClick={openModal}
             className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-2"
           >
-            <Plus size={16} /> Novo Emprestimo
+            <Plus size={16} /> Novo Empréstimo
           </Button>
         </div>
 
@@ -606,7 +789,7 @@ Motivo do estorno:`)
             </div>
           ) : loans.length === 0 ? (
             <p className="text-sm text-center py-8" style={{ color: txtMut }}>
-              Nenhum emprestimo registrado.
+              Nenhum empréstimo registrado.
             </p>
           ) : (
             loans.map((loan) => (
@@ -622,6 +805,8 @@ Motivo do estorno:`)
                 onPrint={handlePrint}
                 onEncerrar={encerrar}
                 onEstornar={podeEstornar && loan.modulo === 'almoxarifado' && loan.status !== 'cancelled' ? estornar : undefined}
+                onEditar={loan.modulo === 'farmacia' && loan.status !== 'cancelled' ? abrirEdicao : undefined}
+                onExcluir={podeEstornar && loan.modulo === 'farmacia' ? excluir : undefined}
               />
             ))
           )}
@@ -650,7 +835,7 @@ Motivo do estorno:`)
             {/* Header modal */}
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold" style={{ color: txt }}>
-                Novo Emprestimo / Doacao
+                {editando ? `Editar nº ${editando.loan_number}` : 'Novo Empréstimo / Doação'}
               </h2>
               <button
                 onClick={fecharModal}
@@ -669,7 +854,7 @@ Motivo do estorno:`)
             {/* Campos principais */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label style={labelStyle}>Destino (instituicao) *</label>
+                <label style={labelStyle}>{soRecebe ? 'Fornecedor (quem consigna) *' : 'Destino (instituição) *'}</label>
                 <input
                   style={inputStyle}
                   placeholder="Ex: Hospital Municipal de Salvador"
@@ -686,7 +871,7 @@ Motivo do estorno:`)
                     setCategoria(e.target.value as LoanCategory)
                   }
                 >
-                  {(Object.keys(CATEGORY_LABEL) as LoanCategory[]).map((k) => (
+                  {(Object.keys(CATEGORY_LABEL) as LoanCategory[]).filter((k) => isFarmacia || k !== 'consignacao').map((k) => (
                     <option key={k} value={k}>
                       {CATEGORY_LABEL[k]}
                     </option>
@@ -694,7 +879,7 @@ Motivo do estorno:`)
                 </select>
               </div>
               <div>
-                <label style={labelStyle}>Observacao</label>
+                <label style={labelStyle}>Observação</label>
                 <input
                   style={inputStyle}
                   placeholder="Opcional"
@@ -704,7 +889,7 @@ Motivo do estorno:`)
               </div>
             </div>
 
-            {(categoria === 'permuta' || categoria === 'troca_validade') && (
+            {(categoria === 'troca_validade' || (categoria === 'permuta' && !isFarmacia)) && (
               <div>
                 <label style={labelStyle}>Em troca de (o que vamos receber)</label>
                 <textarea
@@ -716,8 +901,8 @@ Motivo do estorno:`)
               </div>
             )}
 
-            {/* Itens */}
-            <div>
+            {/* Itens (o que sai). Consignação não tem: só recebe. */}
+            <div style={{ display: soRecebe ? 'none' : undefined }}>
               <div className="flex items-center justify-between mb-2">
                 <span
                   style={{
@@ -726,7 +911,7 @@ Motivo do estorno:`)
                     fontWeight: 600,
                   }}
                 >
-                  Itens *
+                  {recebeNaPermuta ? 'Enviando (o que sai) *' : 'Itens *'}
                 </span>
                 <button
                   onClick={() =>
@@ -758,7 +943,8 @@ Motivo do estorno:`)
                     onSearchChange={(v) => {
                       setItemSearches((m) => ({ ...m, [idx]: v }))
                       setShowDropdowns((m) => ({ ...m, [idx]: true }))
-                      updateFormItem(idx, { item_id: null, item_nome: v })
+                      // só perde o vínculo com o cadastro se o texto mudou (abrir o campo não apaga)
+                      if (v !== fi.item_nome) updateFormItem(idx, { item_id: null, item_nome: v })
                     }}
                     onSelectItem={(pi) => selectPharmacyItem(idx, pi)}
                     onCloseDropdown={() =>
@@ -777,6 +963,59 @@ Motivo do estorno:`)
                 ))}
               </div>
             </div>
+
+            {/* Recebendo: o que chega em troca na permuta da farmácia (entra na CAF) */}
+            {recebeNaPermuta && (
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span style={{ color: txtSec, fontSize: 12, fontWeight: 600 }}>
+                    {soRecebe ? 'Itens consignados (entram na CAF como CONSIGNADO) *' : 'Recebendo em troca (entra no estoque da CAF) *'}
+                  </span>
+                  <button
+                    onClick={() => setRecebidos((prev) => [...prev, emptyItem()])}
+                    className="text-emerald-600 hover:text-emerald-500 flex items-center gap-1 text-sm font-medium"
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <Plus size={14} /> Adicionar item recebido
+                  </button>
+                </div>
+                {recebidos.length === 0 ? (
+                  <p className="text-sm rounded-xl p-3" style={{ color: txtMut, border: `1px dashed ${mode === 'dark' ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)'}` }}>
+                    Nenhum item recebido. Use "Adicionar item recebido" para informar medicamento, quantidade, lote e validade do que está chegando.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {recebidos.map((ri, idx) => (
+                      <FormItemRow
+                        key={`rec-${idx}`}
+                        idx={idx}
+                        item={ri}
+                        categoria={categoria}
+                        mode={mode}
+                        txt={txt}
+                        txtSec={txtSec}
+                        txtMut={txtMut}
+                        inputStyle={inputStyle}
+                        labelStyle={labelStyle}
+                        searchValue={recSearches[idx] ?? ''}
+                        showDropdown={recDropdowns[idx] ?? false}
+                        filteredItems={filteredItems}
+                        obrigaLote
+                        onSearchChange={(v) => {
+                          setRecSearches((m) => ({ ...m, [idx]: v }))
+                          setRecDropdowns((m) => ({ ...m, [idx]: true }))
+                          if (v !== ri.item_nome) updateRecebido(idx, { item_id: null, item_nome: v })
+                        }}
+                        onSelectItem={(pi) => selectRecebido(idx, pi)}
+                        onCloseDropdown={() => setRecDropdowns((m) => ({ ...m, [idx]: false }))}
+                        onUpdate={(patch) => updateRecebido(idx, patch)}
+                        onRemove={() => removerRecebido(idx)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Acoes */}
             <div className="flex justify-end gap-3 pt-2">
@@ -805,7 +1044,7 @@ Motivo do estorno:`)
   )
 }
 
-// ---------- Card de emprestimo na lista ----------
+// ---------- Card de empréstimo na lista ----------
 
 interface LoanCardProps {
   loan: Loan
@@ -818,6 +1057,8 @@ interface LoanCardProps {
   onPrint: (loan: Loan) => void
   onEncerrar: (loan: Loan) => void
   onEstornar?: (loan: Loan) => void
+  onEditar?: (loan: Loan) => void
+  onExcluir?: (loan: Loan) => void
 }
 
 function LoanCard({
@@ -831,11 +1072,15 @@ function LoanCard({
   onPrint,
   onEncerrar,
   onEstornar,
+  onEditar,
+  onExcluir,
 }: LoanCardProps) {
   const [expanded, setExpanded] = useState(false)
 
-  const totalValue = (loan.loan_items ?? []).reduce(
-    (acc, i) => acc + (i.valor_total ?? 0),
+  const enviados = (loan.loan_items ?? []).filter((i) => i.direcao !== 'recebendo')
+  const recebidosCard = (loan.loan_items ?? []).filter((i) => i.direcao === 'recebendo')
+  const totalValue = enviados.reduce(
+    (acc, i) => acc + (Number(i.valor_total) || 0),
     0
   )
 
@@ -943,82 +1188,91 @@ function LoanCard({
               Estornar
             </button>
           )}
+          {onEditar && (
+            <button
+              onClick={() => onEditar(loan)}
+              title="Editar destino, categoria, observação e itens"
+              style={{
+                display: 'flex', alignItems: 'center', gap: 4,
+                fontSize: 12, color: '#8b5cf6', cursor: 'pointer', padding: '4px 10px', borderRadius: 6,
+                border: '1px solid #8b5cf633', background: '#8b5cf611',
+              }}
+            >
+              <Pencil size={13} /> Editar
+            </button>
+          )}
+          {onExcluir && (
+            <button
+              onClick={() => onExcluir(loan)}
+              title="Excluir o registro (o que entrou na CAF pela permuta sai do estoque)"
+              style={{
+                display: 'flex', alignItems: 'center', gap: 4,
+                fontSize: 12, color: '#ef4444', cursor: 'pointer', padding: '4px 10px', borderRadius: 6,
+                border: '1px solid #ef444433', background: '#ef444411',
+              }}
+            >
+              <Trash2 size={13} /> Excluir
+            </button>
+          )}
         </div>
       </div>
 
-      {expanded && (loan.loan_items ?? []).length > 0 && (
-        <div
-          className="rounded-lg overflow-hidden mt-2"
-          style={{
-            border: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}`,
-          }}
-        >
-          <table
-            style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}
-          >
-            <thead>
-              <tr
-                style={{
-                  background:
-                    mode === 'dark'
-                      ? 'rgba(255,255,255,0.06)'
-                      : 'rgba(0,0,0,0.04)',
-                }}
-              >
-                {[
-                  'Produto',
-                  'Lote',
-                  'Validade',
-                  'Qtd',
-                  'Vlr Unit',
-                  'Vlr Total',
-                ].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      padding: '6px 10px',
-                      textAlign: 'left',
-                      color: txtMut,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {loan.loan_items.map((li, i) => (
-                <tr
-                  key={li.id ?? i}
-                  style={{
-                    borderTop: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'}`,
-                  }}
-                >
-                  <td style={{ padding: '6px 10px', color: txt }}>
-                    {li.item_nome}
-                  </td>
-                  <td style={{ padding: '6px 10px', color: txtSec }}>
-                    {li.batch_number || '—'}
-                  </td>
-                  <td style={{ padding: '6px 10px', color: txtSec }}>
-                    {li.expiry_date ? fmtDate(li.expiry_date) : '—'}
-                  </td>
-                  <td style={{ padding: '6px 10px', color: txt }}>
-                    {li.quantity}
-                  </td>
-                  <td style={{ padding: '6px 10px', color: txtSec }}>
-                    {fmtCurrency(li.valor_unit)}
-                  </td>
-                  <td style={{ padding: '6px 10px', color: txtSec }}>
-                    {fmtCurrency(li.valor_total)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {expanded && enviados.length > 0 && (
+        <ItensTabela titulo={recebidosCard.length > 0 ? 'Enviados' : null} itens={enviados} mode={mode} txt={txt} txtSec={txtSec} txtMut={txtMut} />
       )}
+      {expanded && recebidosCard.length > 0 && (
+        <ItensTabela titulo={loan.categoria === 'consignacao' ? 'Consignados recebidos (na CAF como CONSIGNADO)' : 'Recebidos em troca (entraram na CAF)'} itens={recebidosCard} mode={mode} txt={txt} txtSec={txtSec} txtMut={txtMut} />
+      )}
+    </div>
+  )
+}
+
+function ItensTabela({ titulo, itens, mode, txt, txtSec, txtMut }: {
+  titulo: string | null
+  itens: LoanItem[]
+  mode: string
+  txt: string
+  txtSec: string
+  txtMut: string
+}) {
+  return (
+    <div className="mt-2">
+      {titulo && (
+        <p style={{ fontSize: 12, fontWeight: 700, color: txtSec, margin: '4px 0' }}>{titulo}</p>
+      )}
+      <div
+        className="rounded-lg overflow-hidden"
+        style={{
+          border: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}`,
+        }}
+      >
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+          <thead>
+            <tr style={{ background: mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }}>
+              {['Produto', 'Lote', 'Validade', 'Qtd', 'Vlr Unit', 'Vlr Total'].map((h) => (
+                <th key={h} style={{ padding: '6px 10px', textAlign: 'left', color: txtMut, fontWeight: 600 }}>
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {itens.map((li, i) => (
+              <tr
+                key={li.id ?? i}
+                style={{ borderTop: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'}` }}
+              >
+                <td style={{ padding: '6px 10px', color: txt }}>{li.item_nome}</td>
+                <td style={{ padding: '6px 10px', color: txtSec }}>{li.batch_number || '—'}</td>
+                <td style={{ padding: '6px 10px', color: txtSec }}>{li.expiry_date ? fmtDate(li.expiry_date) : '—'}</td>
+                <td style={{ padding: '6px 10px', color: txt }}>{li.quantity}</td>
+                <td style={{ padding: '6px 10px', color: txtSec }}>{fmtCurrency(li.valor_unit)}</td>
+                <td style={{ padding: '6px 10px', color: txtSec }}>{fmtCurrency(li.valor_total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
@@ -1043,6 +1297,8 @@ interface FormItemRowProps {
   onCloseDropdown: () => void
   onUpdate: (patch: Partial<LoanItem>) => void
   onRemove?: () => void
+  // Item recebido na permuta: lote e validade obrigatórios (entram na CAF).
+  obrigaLote?: boolean
 }
 
 function FormItemRow({
@@ -1063,6 +1319,7 @@ function FormItemRow({
   onCloseDropdown,
   onUpdate,
   onRemove,
+  obrigaLote = false,
 }: FormItemRowProps) {
   const showValues = categoria !== 'troca_validade'
 
@@ -1104,7 +1361,7 @@ function FormItemRow({
           </label>
           <input
             style={inputStyle}
-            placeholder="Buscar pelo nome ou codigo..."
+            placeholder="Buscar pelo nome ou código..."
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
             onFocus={() => onSearchChange(searchValue)}
@@ -1176,7 +1433,7 @@ function FormItemRow({
 
         {/* Lote */}
         <div>
-          <label style={labelStyle}>Lote</label>
+          <label style={labelStyle}>Lote{obrigaLote ? ' *' : ''}</label>
           <input
             style={inputStyle}
             placeholder="Ex: LOT2024001"
@@ -1187,7 +1444,7 @@ function FormItemRow({
 
         {/* Validade */}
         <div>
-          <label style={labelStyle}>Validade</label>
+          <label style={labelStyle}>Validade{obrigaLote ? ' *' : ''}</label>
           <input
             type="date"
             style={inputStyle}
@@ -1199,7 +1456,7 @@ function FormItemRow({
         {showValues && (
           <>
             <div>
-              <label style={labelStyle}>Valor Unitario (R$)</label>
+              <label style={labelStyle}>Valor Unitário (R$)</label>
               <input
                 type="number"
                 min={0}
@@ -1243,18 +1500,26 @@ function FormItemRow({
 // Termo no formato que o almox já usava (modelo da Rafaela, 09/10/2026):
 // carta com a lista de itens, o que vem em troca (permuta) e as assinaturas.
 const ACAO: Record<LoanCategory, string> = {
-  emprestimo: 'EMPRÉSTIMO', doacao: 'DOAÇÃO', permuta: 'PERMUTA', troca_validade: 'TROCA POR VALIDADE',
+  emprestimo: 'EMPRÉSTIMO', doacao: 'DOAÇÃO', permuta: 'PERMUTA', troca_validade: 'TROCA POR VALIDADE', consignacao: 'CONSIGNAÇÃO',
 }
 
 function PrintDocument({ loan, unidades, autor }: { loan: Loan; unidades: Record<string, string>; autor: string }) {
   const material = loan.modulo === 'almoxarifado' ? 'MATERIAL' : 'MEDICAMENTO'
   const plural = loan.modulo === 'almoxarifado' ? 'materiais' : 'medicamentos'
   const dataExtenso = new Date(loan.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
-  const troca = (loan.contrapartida ?? '').split('\n').map((t) => t.trim()).filter(Boolean)
+  const todos = loan.loan_items ?? []
+  const recebidosDoc = todos.filter((li) => li.direcao === 'recebendo')
+  const consignacao = loan.categoria === 'consignacao'
+  // Permuta da farmácia: o "Por:" lista os itens recebidos (com lote/validade);
+  // registros antigos e almox seguem no texto livre de contrapartida.
+  const troca = recebidosDoc.length > 0 && !consignacao
+    ? recebidosDoc.map((li) => `${li.item_nome}: ${li.quantity} ${unidades[li.item_id ?? ''] ?? 'un'} (lote ${li.batch_number || '—'}${li.expiry_date ? `, validade ${fmtDate(li.expiry_date)}` : ''})`)
+    : (loan.contrapartida ?? '').split('\n').map((t) => t.trim()).filter(Boolean)
   const setor = loan.modulo === 'almoxarifado' ? 'Almoxarifado' : 'Farmácia'
   // Valores no termo (Rafaela 29/10). Troca por validade não tem valor.
   const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-  const itens = loan.loan_items ?? []
+  // Consignação: a lista é do que chegou. Demais: do que sai.
+  const itens = consignacao ? recebidosDoc : todos.filter((li) => li.direcao !== 'recebendo')
   const comValor = loan.categoria !== 'troca_validade' && itens.some((li) => li.valor_total != null)
   const totalGeral = itens.reduce((s, li) => s + (Number(li.valor_total) || 0), 0)
   return (
@@ -1268,7 +1533,11 @@ function PrintDocument({ loan, unidades, autor }: { loan: Loan; unidades: Record
       <p style={{ textAlign: 'center', fontSize: 11, color: '#555', margin: '0 0 18px' }}>Nº {loan.loan_number}</p>
       <p style={{ margin: '0 0 10px' }}>Prezados,</p>
       <p style={{ margin: '0 0 10px' }}>
-        Estamos enviando em caráter de <strong>{ACAO[loan.categoria]}</strong> para <strong>{loan.destino}</strong> os seguintes {plural}:
+        {consignacao ? (
+          <>Recebemos em caráter de <strong>CONSIGNAÇÃO</strong> de <strong>{loan.destino}</strong> os seguintes {plural}, que ficam no estoque da CAF identificados como <strong>CONSIGNADOS</strong>:</>
+        ) : (
+          <>Estamos enviando em caráter de <strong>{ACAO[loan.categoria]}</strong> para <strong>{loan.destino}</strong> os seguintes {plural}:</>
+        )}
       </p>
       <ul style={{ margin: '0 0 12px', paddingLeft: 22 }}>
         {itens.map((li, i) => (

@@ -33,6 +33,8 @@ interface ExpiryItem {
   last_purchase_price: number | null
   reference_price: number | null
   item_type: 'pharmacy' | 'warehouse'
+  // Lote de consignação: está na CAF mas é do fornecedor (11/12/2026).
+  consignado?: boolean
 }
 
 type SortField = 'name' | 'code' | 'category' | 'current_stock' | 'expiry_date' | 'expiry_status' | 'batch_number'
@@ -123,13 +125,13 @@ export function StockExpiryReport() {
       const campos = 'id, code, name, category, unit, current_stock, min_stock, batch_number, expiry_date, price, last_purchase_price, reference_price'
       const cadastro = (tabela: string) => buscarTodas<Cad>((de, ate) =>
         supabase.from(tabela).select(campos).eq('is_active', true).order('name').order('id').range(de, ate) as unknown as PromiseLike<{ data: Cad[] | null; error: unknown }>)
-      type Lote = { id: string; item_id: string; batch_number: string | null; expiry_date: string | null; current_quantity: number; location_id: string | null }
+      type Lote = { id: string; item_id: string; batch_number: string | null; expiry_date: string | null; current_quantity: number; location_id: string | null; consignado: boolean }
       const [pharma, warehouse, lotes, locs] = await Promise.all([
         cadastro('pharmacy_items'),
         cadastro('warehouse_items'),
         buscarTodas<Lote>((de, ate) =>
           supabase.from('expiry_tracking')
-            .select('id, item_id, batch_number, expiry_date, current_quantity, location_id')
+            .select('id, item_id, batch_number, expiry_date, current_quantity, location_id, consignado')
             .gt('current_quantity', 0)
             .order('id')
             .range(de, ate) as unknown as PromiseLike<{ data: Lote[] | null; error: unknown }>),
@@ -153,7 +155,7 @@ export function StockExpiryReport() {
               all.push({ ...it, id: l.id, item_id: it.id, item_type: tipo,
                 local: (l.location_id && codLocal.get(l.location_id)) || '—',
                 batch_number: l.batch_number, expiry_date: l.expiry_date,
-                current_stock: Number(l.current_quantity) || 0 })
+                current_stock: Number(l.current_quantity) || 0, consignado: !!l.consignado })
             }
           } else if (tipo === 'warehouse' && Number(it.current_stock) > 0) {
             // Almox antigo: lote/validade so no cadastro (sem expiry_tracking).
@@ -264,6 +266,7 @@ export function StockExpiryReport() {
         'Unidade': item.unit,
         'Local': item.local,
         'Lote': item.batch_number || '',
+        'Consignado': item.consignado ? 'SIM - CONSIGNADO' : 'Não',
         'Validade': item.expiry_date ? formatDate(item.expiry_date) : 'Sem data',
         'Dias Restantes': status.days !== null ? status.days : '',
         'Saldo do lote': item.current_stock,
@@ -325,6 +328,7 @@ export function StockExpiryReport() {
           .badge-soon { background: #ffedd5; color: #ea580c; }
           .badge-ok { background: #dcfce7; color: #16a34a; }
           .badge-none { background: #f1f5f9; color: #64748b; }
+          .badge-consig { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
           .footer { margin-top: 12px; text-align: center; font-size: 8px; color: #999; border-top: 1px solid #ddd; padding-top: 8px; }
           .text-right { text-align: right; }
           @media print { body { padding: 10px; } }
@@ -358,7 +362,7 @@ export function StockExpiryReport() {
                 <td>${row['Nome']}</td>
                 <td>${row['Categoria']}</td>
                 <td>${row['Local']}</td>
-                <td>${row['Lote']}</td>
+                <td>${row['Lote']}${row['Consignado'] !== 'Não' ? ' <span class="badge badge-consig">CONSIGNADO</span>' : ''}</td>
                 <td>${row['Validade']}</td>
                 <td>${row['Dias Restantes'] !== '' ? row['Dias Restantes'] : '—'}</td>
                 <td>${row['Saldo do lote']}</td>
@@ -554,7 +558,17 @@ export function StockExpiryReport() {
                       <td className="px-4 py-3 text-sm font-medium" style={{ color: txt }}>{item.name}</td>
                       <td className="px-4 py-3 text-sm" style={{ color: txtSec }}>{item.category}</td>
                       <td className="px-4 py-3 text-xs" style={{ color: txtMut }}>{item.local}</td>
-                      <td className="px-4 py-3 text-sm" style={{ color: txtSec }}>{item.batch_number || '—'}</td>
+                      <td className="px-4 py-3 text-sm" style={{ color: txtSec }}>
+                        {item.batch_number || '—'}
+                        {item.consignado && (
+                          <span
+                            className="ml-2 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 align-middle"
+                            title="Lote consignado: está na CAF mas pertence ao fornecedor"
+                          >
+                            CONSIGNADO
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-sm" style={{
                         color: status.key === 'expired' ? '#ef4444' : status.key === 'expiring_soon' ? '#f97316' : txtSec,
                         fontWeight: status.key === 'expired' || status.key === 'expiring_soon' ? 600 : 400,
