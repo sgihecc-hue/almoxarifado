@@ -345,7 +345,13 @@ export function PharmacyItems({ locationId, locationName, catalogoFarmacia = fal
 
   // Consumo médio mensal: o valor INFORMADO no cadastro tem prioridade; sem
   // ele, cai na média do histórico (comportamento anterior).
+  // 11/12/2026: a coluna ficava zerada em quase tudo (só 14 de 304 itens têm
+  // consumo digitado no cadastro e o histórico está vazio). Agora vale o
+  // CALCULADO pelas saídas de prescrição (farmacia_consumo_diario, 90 dias,
+  // líquido de devoluções) × 30; sem saída registrada, cai no informado.
   const consumoMensal = (item: Item): number => {
+    const calc = consumoDiaById.get(item.id)
+    if (calc != null && calc > 0) return calc * 30
     const informado = item.avg_monthly_consumption
     if (informado !== undefined && informado !== null && !Number.isNaN(informado)) {
       return Number(informado)
@@ -356,10 +362,15 @@ export function PharmacyItems({ locationId, locationName, catalogoFarmacia = fal
       : 0
   }
 
-  // Ponto de pedido — mesma conta usada na coluna "Pto. Sup." da tabela.
+  // Ponto de suprimento — mesma fórmula do almoxarifado (11/12/2026):
+  // consumo/dia × prazo de reposição (do item, ou 30 dias) + estoque mínimo.
   // Fica aqui (e não solto no map) pra o filtro e a tabela nunca divergirem.
-  const pontoDePedido = (item: Item): number =>
-    Math.ceil((consumoMensal(item) / 30) * (item.lead_time_days || 7) * 1.5)
+  const PRAZO_REPOSICAO_PADRAO = 30
+  const pontoDePedido = (item: Item): number => {
+    const cd = consumoMensal(item) / 30
+    const prazo = item.lead_time_days && item.lead_time_days > 0 ? item.lead_time_days : PRAZO_REPOSICAO_PADRAO
+    return Math.ceil(cd * prazo + minimoDe(item))
+  }
 
   // Status do item no LOCAL atual — mesma regra do badge da coluna Status,
   // pra o filtro casar exatamente com o que aparece na tela.
@@ -660,10 +671,11 @@ export function PharmacyItems({ locationId, locationName, catalogoFarmacia = fal
         <div
           ref={tableScrollRef}
           onScroll={() => espelharScroll(tableScrollRef.current, topScrollRef.current)}
-          className="overflow-x-scroll pb-1 min-w-0 tabela-scroll-x"
+          className="overflow-auto pb-1 min-w-0 tabela-scroll-x max-h-[calc(100vh-180px)]"
         >
           <table className="w-full border-collapse min-w-[1400px]">
-            <thead>
+            {/* Títulos fixos ao rolar a lista (11/12/2026) */}
+            <thead className="sticky top-0 z-10 shadow-[0_1px_0_0_#e5e7eb]">
               <tr className="bg-gray-50 border-b border-gray-100">
                 <th
                   className="px-2 py-2 text-left text-xs font-medium text-gray-600 cursor-pointer hover:bg-gray-100 whitespace-nowrap"
@@ -784,8 +796,8 @@ export function PharmacyItems({ locationId, locationName, catalogoFarmacia = fal
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filteredItems.map((item) => {
-                // Usa o consumo informado no cadastro quando existir; senão, a
-                // média do histórico. Mesma função do filtro, pra não divergir.
+                // Consumo calculado pelas prescrições (senão o informado no
+                // cadastro). Mesma função do filtro, pra não divergir.
                 const avgConsumption = consumoMensal(item)
                 const supplyPoint = pontoDePedido(item)
                 
