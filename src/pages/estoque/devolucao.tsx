@@ -42,12 +42,15 @@ interface ItemRow {
   code: string | null
   name: string
   unit: string
+  // 'warehouse' = material do almox; só volta para a Satélite Térreo (14/12/2026).
+  item_type: 'pharmacy' | 'warehouse'
 }
 interface ReturnLine {
   // Identidade da LINHA (não do item): o mesmo medicamento pode aparecer em
   // várias linhas, uma por lote.
   uid: string
   item_id: string
+  item_type: 'pharmacy' | 'warehouse'
   item_name: string
   unit: string
   quantity: number
@@ -174,7 +177,9 @@ export function DevolucaoInterna() {
   // Setores de enfermagem vêm do banco (a mesma lista que a RPC confere).
   const [setoresEnfermagem, setSetoresEnfermagem] = useState<Array<{ id: string; name: string }>>([])
   const [carregandoPerfil, setCarregandoPerfil] = useState(true)
-  const isEnfermagem = !!user?.department_id && setoresEnfermagem.some((s) => s.id === user.department_id)
+  // Liberadas nominalmente (administrativas dos postos, 14/12/2026): registram como a enfermagem.
+  const [autorizada, setAutorizada] = useState(false)
+  const isEnfermagem = autorizada || (!!user?.department_id && setoresEnfermagem.some((s) => s.id === user.department_id))
 
   const [activeTab, setActiveTab] = useState<'nova' | 'pendentes'>('nova')
 
@@ -260,6 +265,11 @@ export function DevolucaoInterna() {
           .map((s: any) => ({ id: s.department_id as string, name: (s.departments?.name as string) ?? '' }))
           .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
         setSetoresEnfermagem(lista)
+        if (user?.id) {
+          const { data: aut } = await supabase
+            .from('farmacia_devolucao_autorizados').select('user_id').eq('user_id', user.id).maybeSingle()
+          setAutorizada(!!aut)
+        }
 
         const locs = await stockService.getLocations()
         const pharmacyLocs = locs.filter((l) => l.code === 'CAF' || l.code.startsWith('SAT'))
@@ -271,13 +281,16 @@ export function DevolucaoInterna() {
       } finally {
         setCarregandoPerfil(false)
       }
-      const { data } = await supabase
-        .from('pharmacy_items')
-        .select('id, code, name, unit')
-        .eq('is_active', true)
-        .order('name')
-        .limit(2000)
-      setItems((data || []) as ItemRow[])
+      // Medicamentos + materiais do almox (estes só aparecem quando o destino é
+      // a Satélite Térreo, que tem esse estoque — Andressa 14/12/2026).
+      const [{ data }, { data: mats }] = await Promise.all([
+        supabase.from('pharmacy_items').select('id, code, name, unit').eq('is_active', true).order('name').limit(2000),
+        supabase.from('warehouse_items').select('id, code, name, unit').eq('is_active', true).order('name').limit(3000),
+      ])
+      setItems([
+        ...((data || []) as any[]).map((r) => ({ ...r, item_type: 'pharmacy' as const })),
+        ...((mats || []) as any[]).map((r) => ({ ...r, item_type: 'warehouse' as const })),
+      ])
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeStock?.id])
@@ -327,9 +340,12 @@ export function DevolucaoInterna() {
 
       const ids = Array.from(new Set(rows.flatMap((r) => r.items.map((i) => i.item_id))))
       if (ids.length > 0) {
-        const { data: pharmItems } = await supabase.from('pharmacy_items').select('id, name, unit').in('id', ids)
+        const [{ data: pharmItems }, { data: matItems }] = await Promise.all([
+          supabase.from('pharmacy_items').select('id, name, unit').in('id', ids),
+          supabase.from('warehouse_items').select('id, name, unit').in('id', ids),
+        ])
         const mapa: Record<string, { name: string; unit: string }> = {}
-        ;(pharmItems || []).forEach((pi: any) => { mapa[pi.id] = { name: pi.name, unit: pi.unit } })
+        ;[...(pharmItems || []), ...(matItems || [])].forEach((pi: any) => { mapa[pi.id] = { name: pi.name, unit: pi.unit } })
         rows.forEach((r) => {
           r.items = r.items.map((i) => ({ ...i, item_name: mapa[i.item_id]?.name ?? i.item_id, unit: mapa[i.item_id]?.unit }))
         })
@@ -347,18 +363,20 @@ export function DevolucaoInterna() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPharmacy, activeTab, activeStock?.id])
 
+  const destinoSatT = locations.find((l) => l.id === targetLocationId)?.code === 'SAT_T'
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return items.slice(0, 15)
-    return items
+    const base = destinoSatT ? items : items.filter((i) => i.item_type === 'pharmacy')
+    if (!q) return base.slice(0, 15)
+    return base
       .filter((i) => i.name.toLowerCase().includes(q) || (i.code || '').toLowerCase().includes(q))
       .slice(0, 15)
-  }, [items, search])
+  }, [items, search, destinoSatT])
 
   const addItem = (i: ItemRow) => {
     setLines((prev) => [
       ...prev,
-      { uid: crypto.randomUUID(), item_id: i.id, item_name: i.name, unit: i.unit, quantity: 1, quantidade_texto: '1', batch_number: '', expiry_date: '', expiry_tracking_id: null, outro: false },
+      { uid: crypto.randomUUID(), item_id: i.id, item_type: i.item_type, item_name: i.name, unit: i.unit, quantity: 1, quantidade_texto: '1', batch_number: '', expiry_date: '', expiry_tracking_id: null, outro: false },
     ])
     setSearch('')
   }
@@ -406,6 +424,7 @@ export function DevolucaoInterna() {
         p_prontuario: prontuario.trim() || null,
         p_itens: lines.map((l) => ({
           item_id: l.item_id,
+          item_type: l.item_type,
           quantity: l.quantity,
           batch_number: l.batch_number.trim(),
           expiry_date: l.expiry_date,
@@ -677,7 +696,10 @@ export function DevolucaoInterna() {
                                     <span className="ml-1 text-xs text-blue-500">({qtdLinhas} {qtdLinhas === 1 ? 'lote' : 'lotes'} — clique p/ outro)</span>
                                   )}
                                 </p>
-                                <p className="text-xs" style={{ color: txtMut }}>{i.code || 'sem código'} • {i.unit}</p>
+                                <p className="text-xs" style={{ color: txtMut }}>
+                                  {i.code || 'sem código'} • {i.unit}
+                                  {i.item_type === 'warehouse' && <span className="ml-1 font-semibold text-purple-600">• MATERIAL</span>}
+                                </p>
                               </button>
                             )
                           })
