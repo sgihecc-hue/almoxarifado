@@ -7,7 +7,7 @@ export const PASSOS_PEDIDO: Record<NomeTour, PassoTour[]> = {
   pedido_tipo: [
     {
       titulo: 'Guia: como fazer seu pedido',
-      texto: 'Vou mostrar onde clicar em cada etapa.<br><br><b>Material médico e medicamento da enfermagem são entregues pela Farmácia Satélite</b>, não pelo Almoxarifado Central.',
+      texto: 'Vou mostrar onde clicar em cada etapa.<br><br><b>Material médico e medicamento da enfermagem são entregues pela farmácia</b>, não pelo Almoxarifado Central.',
     },
     {
       element: '[data-tour="tipo-farmacia"]',
@@ -31,14 +31,14 @@ export const PASSOS_PEDIDO: Record<NomeTour, PassoTour[]> = {
   pedido_detalhes: [
     {
       element: '[data-tour="solicitante"]',
-      titulo: 'Selecione aqui o setor que vai RECEBER',
-      texto: 'É o <b>seu posto</b>, onde você está trabalhando (ex.: <b>Posto 1º Andar</b>). É para lá que o pedido vai ser entregue.<br><br>Aqui <b>não</b> é a Farmácia Satélite.',
+      titulo: 'Aqui: o SEU POSTO',
+      texto: 'Selecione o posto onde você está trabalhando (ex.: <b>Posto 1º Andar</b>). É para onde o material vai.<br><br>Aqui <b>não</b> é a farmácia.',
       lado: 'bottom',
     },
     {
       element: '[data-tour="solicitado"]',
-      titulo: 'Selecione o setor que vai te ATENDER',
-      texto: 'É quem separa e entrega o pedido: a <b>Farmácia Satélite</b>.<br><br>Material médico da enfermagem é atendido pela Farmácia Satélite, <b>não pelo Almoxarifado Central</b>.',
+      titulo: 'Aqui: a FARMÁCIA que vai te atender',
+      texto: 'Selecione a <b>farmácia</b> que vai separar e entregar o seu pedido.<br><br>Material médico da enfermagem sai da farmácia, <b>não do Almoxarifado Central</b>.',
       lado: 'bottom',
     },
     {
@@ -72,7 +72,7 @@ export const PASSOS_PEDIDO: Record<NomeTour, PassoTour[]> = {
     {
       element: '[data-tour="revisao-detalhes"]',
       titulo: 'Confira antes de enviar',
-      texto: 'O <b>Setor Solicitado</b> deve ser a <b>Farmácia Satélite</b>. Se aparecer Almoxarifado, clique em editar e corrija.',
+      texto: 'O <b>Setor Solicitado</b> deve ser a <b>farmácia</b> que vai te atender. Se aparecer Almoxarifado, clique em Editar e corrija.',
       lado: 'bottom',
     },
     {
