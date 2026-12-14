@@ -195,3 +195,9 @@
     display: none !important;
   }
 }
+/* Tour guiado (Driver.js) */
+.driver-popover.sgi-tour { max-width: 360px; font-size: 15px; }
+.driver-popover.sgi-tour .driver-popover-title { font-size: 17px; font-weight: 700; }
+.driver-popover.sgi-tour .driver-popover-description { line-height: 1.45; }
+.driver-popover.sgi-tour .driver-popover-next-btn { background: #2563eb; color: #fff; text-shadow: none; border-color: #2563eb; }
+.driver-popover.sgi-tour .sgi-tour-pular { margin-right: auto; background: none; border: none; color: #6b7280; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px 0; }

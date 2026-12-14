@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { getErrorMessage } from '@/lib/utils/error-messages'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/auth'
-import { ArrowLeft, ArrowRight, AlertCircle, AlertTriangle, ChevronDown, Clock, Cloud, CloudOff } from 'lucide-react'
+import { ArrowLeft, ArrowRight, AlertCircle, AlertTriangle, ChevronDown, Clock, Cloud, CloudOff, HelpCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -25,6 +25,8 @@ import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import type { RequestType } from './types'
 import { ALMOX_STOCK_ID, SAT_T_DEPARTMENT_ID, SAT_T_STOCK_ID } from '@/lib/constants/stock-locations'
+import { iniciarTour, tourNoPrimeiroAcesso, type NomeTour } from '@/lib/tour'
+import { PASSOS_PEDIDO } from './tour-passos'
 
 const steps = [
   { id: 'type', title: 'Tipo de Solicitação', description: 'Escolha o tipo de solicitação que deseja fazer' },
@@ -350,6 +352,15 @@ export function NewRequest() {
     }
   }
 
+  // Guia passo a passo: um tour por etapa. Abre sozinho na 1a vez (so enfermagem);
+  // o botao "Guia passo a passo" abre sempre.
+  const tourDaEtapa: NomeTour = (['pedido_tipo', 'pedido_detalhes', 'pedido_itens', 'pedido_revisao'] as const)[currentStep] ?? 'pedido_tipo'
+  useEffect(() => {
+    if (pendingDraft && !draftDismissed) return
+    void tourNoPrimeiroAcesso(tourDaEtapa, PASSOS_PEDIDO[tourDaEtapa])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourDaEtapa, pendingDraft, draftDismissed])
+
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       {/* Aviso do Inventário Rotativo do Almoxarifado — só p/ pedido de almox */}
@@ -481,7 +492,18 @@ export function NewRequest() {
           Voltar para Solicitações
         </Button>
 
-        <h1 className="text-2xl font-bold text-gray-900">Nova Solicitação</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-gray-900">Nova Solicitação</h1>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => iniciarTour(tourDaEtapa, PASSOS_PEDIDO[tourDaEtapa])}
+            className="border-primary-300 text-primary-700 hover:bg-primary-50"
+          >
+            <HelpCircle className="w-4 h-4 mr-1.5" />
+            Guia passo a passo
+          </Button>
+        </div>
         <p className="mt-2 text-gray-500">
           Siga os passos abaixo para criar uma nova solicitação de materiais ou medicamentos.
         </p>
@@ -623,6 +645,7 @@ export function NewRequest() {
             />
             <div className="flex justify-center gap-4">
               <Button
+                data-tour="proximo-tipo"
                 onClick={handleNext}
                 disabled={!requestType}
                 className="bg-primary-500 hover:bg-primary-600 text-white w-full max-w-md"

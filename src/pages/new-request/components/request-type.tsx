@@ -41,6 +41,7 @@ export function RequestTypeStep({ type, onTypeSelect }: RequestTypeProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Pharmacy Card */}
         <div
+          data-tour="tipo-farmacia"
           className={`relative group rounded-xl border-2 transition-all ${
             PHARMACY_REQUESTS_BLOCKED
               ? 'border-gray-200 bg-gray-100 cursor-not-allowed opacity-60'
@@ -111,6 +112,7 @@ export function RequestTypeStep({ type, onTypeSelect }: RequestTypeProps) {
 
         {/* Warehouse Card */}
         <div
+          data-tour="tipo-almox"
           className={`relative group cursor-pointer rounded-xl border-2 transition-all ${
             type === 'warehouse'
               ? 'border-primary-500 bg-primary-50 shadow-lg'

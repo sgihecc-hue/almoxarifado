@@ -147,7 +147,7 @@ export function RequestReview({ type, details, items, onSubmit, onEdit, loading 
       </div>
 
       {/* Request Details */}
-      <div className="space-y-2">
+      <div className="space-y-2" data-tour="revisao-detalhes">
         <div className="flex justify-between items-center">
           <h3 className="font-medium text-gray-900">Detalhes da Solicitação</h3>
           <Button variant="ghost" size="sm" onClick={() => onEdit(1)}>
@@ -305,6 +305,7 @@ export function RequestReview({ type, details, items, onSubmit, onEdit, loading 
 
       {/* Submit Button */}
       <Button
+        data-tour="enviar"
         className="w-full bg-primary-500 hover:bg-primary-600"
         onClick={onSubmit}
         disabled={loading}

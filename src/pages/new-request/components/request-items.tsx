@@ -297,7 +297,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
   return (
     <div className="space-y-6">
       {/* Search Items */}
-      <div className="space-y-2">
+      <div className="space-y-2" data-tour="busca-itens">
         <Label>Buscar Itens</Label>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
@@ -481,6 +481,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
 
       <Button
         type="button"
+        data-tour="confirmar-itens"
         className="w-full bg-primary-500 hover:bg-primary-600 text-white font-semibold"
         disabled={selectedItems.length === 0 || submitting}
         onClick={handleSubmit}

@@ -263,7 +263,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType }: Request
         {/* Setor Solicitante — onde o pedido será entregue.
             Farmacia: fixo no setor correspondente ao estoque ativo (badge).
             Almox / sem modulo: dropdown livre (SAT_2 tambem liberado). */}
-        <div className="space-y-2">
+        <div className="space-y-2" data-tour="solicitante">
           <Label htmlFor="requesting_department">
             Setor Solicitante
             <span className="ml-1 text-xs font-normal text-gray-500">(Setor onde o pedido será entregue)</span>
@@ -303,7 +303,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType }: Request
         </div>
 
         {/* Setor Solicitado — quem fará a entrega */}
-        <div className="space-y-2">
+        <div className="space-y-2" data-tour="solicitado">
           <Label htmlFor="destination_department">
             Setor Solicitado
             <span className="ml-1 text-xs font-normal text-gray-500">(Setor que fará a entrega do pedido)</span>
@@ -500,7 +500,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType }: Request
         </div>
 
         {/* Priority Selection */}
-        <div className="space-y-2">
+        <div className="space-y-2" data-tour="prioridade">
           <Label>Prioridade</Label>
           <div className="grid grid-cols-3 gap-4">
             <div className="relative">
@@ -558,6 +558,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType }: Request
       {/* Submit Button */}
       <Button
         type="submit"
+        data-tour="proximo-detalhes"
         form="requestDetailsForm"
         className="w-full bg-primary-500 hover:bg-primary-600 text-white"
         disabled={!userDepartment}
