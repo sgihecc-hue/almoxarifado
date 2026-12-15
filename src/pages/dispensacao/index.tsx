@@ -117,7 +117,7 @@ export function DispensationList() {
     }
     const ws = XLSX.utils.json_to_sheet(linhas)
     const wb = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(wb, ws, 'Dispensacoes')
+    XLSX.utils.book_append_sheet(wb, ws, 'Dispensações')
     const local = activeStock?.code ?? 'farmacia'
     XLSX.writeFile(wb, `dispensacoes_${local}_${dateFrom || 'inicio'}_${dateTo || hojeLocal()}.xlsx`)
   }
@@ -133,10 +133,10 @@ export function DispensationList() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2 flex-wrap" style={{ color: txt }}>
-            Dispensacoes
+            Dispensações
           </h1>
           <p className="text-sm mt-1" style={{ color: txtSec }}>
-            Registro de medicamentos dispensados por prescricao medica
+            Registro de medicamentos dispensados por prescrição médica
           </p>
         </div>
         <Button
@@ -144,7 +144,7 @@ export function DispensationList() {
           onClick={() => setShowTypePicker(true)}
         >
           <Plus className="w-4 h-4 mr-2" />
-          Nova Dispensacao
+          Nova Dispensação
         </Button>
       </div>
 
@@ -154,7 +154,7 @@ export function DispensationList() {
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: txtMut }} />
           <input
             type="text"
-            placeholder="Buscar por paciente, prontuario, medico, prescricao..."
+            placeholder="Buscar por paciente, prontuário, médico, prescrição..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ ...inputStyle, paddingLeft: 34, width: '100%' }}
@@ -163,14 +163,14 @@ export function DispensationList() {
         <div className="flex items-center gap-2">
           <Calendar size={14} style={{ color: txtMut }} />
           <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} style={{ ...inputStyle, width: 150 }} />
-          <span style={{ color: txtMut, fontSize: 12 }}>ate</span>
+          <span style={{ color: txtMut, fontSize: 12 }}>até</span>
           <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} style={{ ...inputStyle, width: 150 }} />
         </div>
         <Button
           variant="outline"
           disabled={loading || dispensations.length === 0}
           onClick={exportarExcel}
-          title="Exporta as dispensacoes da lista (periodo e busca atuais), uma linha por item"
+          title="Exporta as dispensações da lista (período e busca atuais), uma linha por item"
         >
           Exportar Excel
         </Button>
@@ -189,7 +189,7 @@ export function DispensationList() {
         <table className="w-full min-w-[900px]">
           <thead>
             <tr style={{ borderBottom: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}` }}>
-              {['N\u00ba', 'Data', 'Tipo', materialAqui ? 'Destino' : 'Paciente / Setor', materialAqui ? 'Responsável' : 'Prontuario / Medico', 'Itens', 'Status'].map((h) => (
+              {['N\u00ba', 'Data', 'Tipo', materialAqui ? 'Destino' : 'Paciente / Setor', materialAqui ? 'Responsável' : 'Prontuário / Médico', 'Itens', 'Status'].map((h) => (
                 <th key={h} className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: txtMut }}>
                   {h}
                 </th>
@@ -205,7 +205,7 @@ export function DispensationList() {
                 <button className="underline" onClick={() => loadData()}>Tentar de novo</button>
               </td></tr>
             ) : dispensations.length === 0 ? (
-              <tr><td colSpan={7} className="text-center py-12" style={{ color: txtMut }}>Nenhuma dispensacao encontrada</td></tr>
+              <tr><td colSpan={7} className="text-center py-12" style={{ color: txtMut }}>Nenhuma dispensação encontrada</td></tr>
             ) : (
               dispensations.map((d, i) => (
                 <tr
@@ -226,11 +226,11 @@ export function DispensationList() {
                   <td className="px-4 py-3">
                     {d.tipo === 'requisicao' ? (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
-                        <Building2 size={12} /> Requisicao
+                        <Building2 size={12} /> Requisição
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        <User size={12} /> Prescricao
+                        <User size={12} /> Prescrição
                       </span>
                     )}
                   </td>
@@ -248,11 +248,11 @@ export function DispensationList() {
                   <td className="px-4 py-3">
                     {d.status === 'completed' ? (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                        <CheckCircle2 size={12} /> Concluida
+                        <CheckCircle2 size={12} /> Concluída
                       </span>
                     ) : d.status === 'pending_approval' ? (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
-                        <Clock size={12} /> Aguard. aprovacao
+                        <Clock size={12} /> Aguard. aprovação
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">

@@ -769,7 +769,7 @@ export function PharmacyItems({ locationId, locationName, catalogoFarmacia = fal
                     )}
                   </div>
                 </th>
-                <th className="px-2 py-2 text-left text-xs font-medium text-gray-600 whitespace-nowrap" title="Saldo nos outros estoques da farmacia">
+                <th className="px-2 py-2 text-left text-xs font-medium text-gray-600 whitespace-nowrap" title="Saldo nos outros estoques da farmácia">
                   Outros estoques
                 </th>
                 <th

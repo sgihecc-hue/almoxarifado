@@ -92,7 +92,7 @@ export function Register() {
             Criar nova conta
           </h2>
           <p className="text-lg text-white/80 max-w-lg">
-            Hospital Estadual Costa dos Coqueiros — Sistema de Gestao de Insumos
+            Hospital Estadual Costa dos Coqueiros — Sistema de Gestão de Insumos
           </p>
         </div>
       </div>

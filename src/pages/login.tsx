@@ -117,7 +117,7 @@ export function Login() {
             </div>
           </div>
           <h2 className="text-3xl font-bold mt-4 leading-tight">
-            Sistema de Gestao de Insumos
+            Sistema de Gestão de Insumos
           </h2>
         </div>
         <div className="relative z-10"></div>

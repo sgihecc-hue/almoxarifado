@@ -353,18 +353,18 @@ export function WarehouseItems({ locationId, locationName }: WarehouseItemsProps
 
   const exportarComprar = () => {
     const linhas = linhasComprar.map((l) => ({
-      'Codigo': l.item.code ?? '',
+      'Código': l.item.code ?? '',
       'Nome': l.item.name,
       'Unidade': l.item.unit ?? '',
       'Estoque atual': l.atual,
       'Consumo/semana': l.cd != null ? Math.round(l.cd * 7) : '',
       'Ponto de ressuprimento': l.sp,
-      'Ultima compra (qtd)': l.uc ? l.uc.qtd : '',
-      'Ultima compra (data)': l.uc ? dataCurta(l.uc.data) : '',
-      'Estoque maximo': l.maximo ?? '',
-      'Base do maximo': l.base === 'compra' ? '2x ultima compra' : l.base === 'consumo' ? `estimado: ${DIAS_COBERTURA_ESTIMADA} dias de consumo + minimo` : 'sem compra e sem consumo',
+      'Última compra (qtd)': l.uc ? l.uc.qtd : '',
+      'Última compra (data)': l.uc ? dataCurta(l.uc.data) : '',
+      'Estoque máximo': l.maximo ?? '',
+      'Base do máximo': l.base === 'compra' ? '2x última compra' : l.base === 'consumo' ? `estimado: ${DIAS_COBERTURA_ESTIMADA} dias de consumo + mínimo` : 'sem compra e sem consumo',
       'Qtd a comprar': l.comprar ?? '',
-      'No ponto de pedido': l.pedido ? 'Sim' : 'Nao',
+      'No ponto de pedido': l.pedido ? 'Sim' : 'Não',
     }))
     const ws = XLSX.utils.json_to_sheet(linhas)
     ws['!cols'] = [{ wch: 20 }, { wch: 55 }, { wch: 8 }, { wch: 13 }, { wch: 14 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 15 }, { wch: 38 }, { wch: 13 }, { wch: 18 }]

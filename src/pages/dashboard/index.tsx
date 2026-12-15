@@ -197,14 +197,14 @@ export function Dashboard({ module: moduleProp }: DashboardProps) {
             Ola, {user?.full_name?.split(' ')[0]}!
           </h1>
           <p className="text-sm mt-1" style={{ color: txtSec }}>
-            Sistema de Gestao de Insumos — HECC
+            Sistema de Gestão de Insumos — HECC
           </p>
         </div>
         <Button
           className="bg-primary-500 hover:bg-primary-600 text-white"
           onClick={() => navigate('/requests/new')}
         >
-          Nova Solicitacao
+          Nova Solicitação
           <ArrowRight className="w-4 h-4 ml-2" />
         </Button>
       </div>
@@ -329,10 +329,10 @@ export function Dashboard({ module: moduleProp }: DashboardProps) {
           <div className="p-5 rounded-xl flex flex-col" style={cardStyle}>
             <div className="flex items-center gap-3 mb-3">
               <div className="p-2 rounded-lg" style={iconBg}><ClipboardList className="w-5 h-5" style={iconColor} /></div>
-              <h3 className="font-semibold" style={{ color: txt }}>Solicitacoes</h3>
+              <h3 className="font-semibold" style={{ color: txt }}>Solicitações</h3>
             </div>
             <p className="text-sm mb-4 flex-1" style={{ color: txtSec }}>
-              Crie e acompanhe solicitacoes de materiais e medicamentos para seu setor.
+              Crie e acompanhe solicitações de materiais e medicamentos para seu setor.
             </p>
             <div>
               <button onClick={() => navigate('/requests')} style={btnStyle}>
@@ -359,15 +359,15 @@ export function Dashboard({ module: moduleProp }: DashboardProps) {
               </div>
               <p className="text-sm mb-4 flex-1" style={{ color: txtSec }}>
                 {activeModule === 'farmacia'
-                  ? 'Gerencie o estoque de medicamentos. Acompanhe niveis, validades e movimentacoes.'
+                  ? 'Gerencie o estoque de medicamentos. Acompanhe níveis, validades e movimentações.'
                   : activeModule === 'almoxarifado'
-                  ? 'Gerencie o estoque de materiais. Acompanhe niveis e movimentacoes.'
-                  : 'Gerencie o estoque de materiais e medicamentos. Acompanhe niveis e movimentacoes.'}
+                  ? 'Gerencie o estoque de materiais. Acompanhe níveis e movimentações.'
+                  : 'Gerencie o estoque de materiais e medicamentos. Acompanhe níveis e movimentações.'}
               </p>
               <div className="flex gap-2">
                 {activeModule !== 'almoxarifado' && (
                   <button onClick={() => navigate(activeModule ? '/farmacia/inventory' : '/inventory/pharmacy')} style={btnStyle}>
-                    <Pill className="w-4 h-4 mr-1" /> Farmacia
+                    <Pill className="w-4 h-4 mr-1" /> Farmácia
                   </button>
                 )}
                 {activeModule !== 'farmacia' && (
@@ -384,14 +384,14 @@ export function Dashboard({ module: moduleProp }: DashboardProps) {
             <div className="p-5 rounded-xl flex flex-col" style={cardStyle}>
               <div className="flex items-center gap-3 mb-3">
                 <div className="p-2 rounded-lg" style={iconBg}><BarChart3 className="w-5 h-5" style={iconColor} /></div>
-                <h3 className="font-semibold" style={{ color: txt }}>Relatorios</h3>
+                <h3 className="font-semibold" style={{ color: txt }}>Relatórios</h3>
               </div>
               <p className="text-sm mb-4 flex-1" style={{ color: txtSec }}>
-                Visualize relatorios de consumo, estoque e solicitacoes. Exporte dados.
+                Visualize relatórios de consumo, estoque e solicitações. Exporte dados.
               </p>
               <div className="flex gap-2">
                 {activeModule !== 'almoxarifado' && (
-                  <button onClick={() => navigate(activeModule ? '/farmacia/reports/pharmacy-consumption' : '/reports/pharmacy-consumption')} style={btnStyle}>Farmacia</button>
+                  <button onClick={() => navigate(activeModule ? '/farmacia/reports/pharmacy-consumption' : '/reports/pharmacy-consumption')} style={btnStyle}>Farmácia</button>
                 )}
                 {activeModule !== 'farmacia' && (
                   <button onClick={() => navigate(activeModule ? '/almox/reports/warehouse-consumption' : '/reports/warehouse-consumption')} style={btnStyle}>Almoxarifado</button>
@@ -405,10 +405,10 @@ export function Dashboard({ module: moduleProp }: DashboardProps) {
             <div className="p-5 rounded-xl flex flex-col" style={cardStyle}>
               <div className="flex items-center gap-3 mb-3">
                 <div className="p-2 rounded-lg" style={iconBg}><CheckSquare className="w-5 h-5" style={iconColor} /></div>
-                <h3 className="font-semibold" style={{ color: txt }}>Gestao de Solicitacoes</h3>
+                <h3 className="font-semibold" style={{ color: txt }}>Gestão de Solicitações</h3>
               </div>
               <p className="text-sm mb-4 flex-1" style={{ color: txtSec }}>
-                Aprove, rejeite e processe solicitacoes. Acompanhe o fluxo completo.
+                Aprove, rejeite e processe solicitações. Acompanhe o fluxo completo.
               </p>
               <div>
                 <button onClick={() => navigate('/requests/inbox')} style={btnStyle}>
@@ -423,10 +423,10 @@ export function Dashboard({ module: moduleProp }: DashboardProps) {
             <div className="p-5 rounded-xl flex flex-col" style={cardStyle}>
               <div className="flex items-center gap-3 mb-3">
                 <div className="p-2 rounded-lg" style={iconBg}><Users className="w-5 h-5" style={iconColor} /></div>
-                <h3 className="font-semibold" style={{ color: txt }}>Gestao de Usuarios</h3>
+                <h3 className="font-semibold" style={{ color: txt }}>Gestão de Usuários</h3>
               </div>
               <p className="text-sm mb-4 flex-1" style={{ color: txtSec }}>
-                Gerencie usuarios, defina permissoes e controle acessos.
+                Gerencie usuários, defina permissões e controle acessos.
               </p>
               <div>
                 <button onClick={() => navigate('/users-advanced')} style={btnStyle}>
@@ -440,10 +440,10 @@ export function Dashboard({ module: moduleProp }: DashboardProps) {
           <div className="p-5 rounded-xl flex flex-col" style={cardStyle}>
             <div className="flex items-center gap-3 mb-3">
               <div className="p-2 rounded-lg" style={iconBg}><Settings className="w-5 h-5" style={iconColor} /></div>
-              <h3 className="font-semibold" style={{ color: txt }}>Configuracoes</h3>
+              <h3 className="font-semibold" style={{ color: txt }}>Configurações</h3>
             </div>
             <p className="text-sm mb-4 flex-1" style={{ color: txtSec }}>
-              Personalize preferencias, perfil e notificacoes.
+              Personalize preferências, perfil e notificações.
             </p>
             <div>
               <button onClick={() => navigate('/settings')} style={btnStyle}>
@@ -465,7 +465,7 @@ export function Dashboard({ module: moduleProp }: DashboardProps) {
             <div className="p-2 bg-emerald-100 rounded-lg">
               <BookOpen className="w-5 h-5 text-emerald-600" />
             </div>
-            <span className="text-base font-semibold" style={{ color: txt }}>Guia Rapido</span>
+            <span className="text-base font-semibold" style={{ color: txt }}>Guia Rápido</span>
           </div>
           <ChevronDown size={20} style={{ color: txtMut, transform: showGuide ? 'rotate(180deg)' : 'rotate(0)', transition: 'transform 0.3s' }} />
         </button>
@@ -474,29 +474,29 @@ export function Dashboard({ module: moduleProp }: DashboardProps) {
             <div className="p-4 rounded-lg" style={{ background: mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)' }}>
               <h3 className="font-medium mb-1 flex items-center gap-2 text-sm" style={{ color: txt }}>
                 <span className="flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 text-xs font-semibold">1</span>
-                Como criar uma nova solicitacao
+                Como criar uma nova solicitação
               </h3>
               <p className="text-sm ml-7" style={{ color: txtSec }}>
-                Acesse "Nova Solicitacao", selecione Farmacia ou Almoxarifado, preencha os detalhes e adicione os itens.
+                Acesse "Nova Solicitação", selecione Farmácia ou Almoxarifado, preencha os detalhes e adicione os itens.
               </p>
             </div>
             <div className="p-4 rounded-lg" style={{ background: mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)' }}>
               <h3 className="font-medium mb-1 flex items-center gap-2 text-sm" style={{ color: txt }}>
                 <span className="flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 text-xs font-semibold">2</span>
-                Como acompanhar suas solicitacoes
+                Como acompanhar suas solicitações
               </h3>
               <p className="text-sm ml-7" style={{ color: txtSec }}>
-                Acesse "Minhas Solicitacoes" para ver status, filtrar e visualizar detalhes.
+                Acesse "Minhas Solicitações" para ver status, filtrar e visualizar detalhes.
               </p>
             </div>
             {canManageRequests && (
               <div className="p-4 rounded-lg" style={{ background: mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)' }}>
                 <h3 className="font-medium mb-1 flex items-center gap-2 text-sm" style={{ color: txt }}>
                   <span className="flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 text-xs font-semibold">3</span>
-                  Como aprovar ou rejeitar solicitacoes
+                  Como aprovar ou rejeitar solicitações
                 </h3>
                 <p className="text-sm ml-7" style={{ color: txtSec }}>
-                  Acesse "Caixa de Entrada", selecione a solicitacao e use os botoes de acao.
+                  Acesse "Caixa de Entrada", selecione a solicitação e use os botões de ação.
                 </p>
               </div>
             )}
@@ -507,7 +507,7 @@ export function Dashboard({ module: moduleProp }: DashboardProps) {
                   Como gerenciar o estoque
                 </h3>
                 <p className="text-sm ml-7" style={{ color: txtSec }}>
-                  Acesse "Farmacia" ou "Almoxarifado" no menu de Estoque.
+                  Acesse "Farmácia" ou "Almoxarifado" no menu de Estoque.
                 </p>
               </div>
             )}
@@ -538,8 +538,8 @@ export function Dashboard({ module: moduleProp }: DashboardProps) {
             <div className="aspect-video rounded-lg flex items-center justify-center mb-4" style={{ background: mode === 'dark' ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.04)', border: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}` }}>
               <div className="text-center">
                 <PlayCircle className="w-16 h-16 text-red-500 mx-auto mb-3" />
-                <p className="font-medium" style={{ color: txt }}>Tutorial do Sistema de Gestao de Insumos</p>
-                <p className="text-sm" style={{ color: txtMut }}>Duracao: 10:25</p>
+                <p className="font-medium" style={{ color: txt }}>Tutorial do Sistema de Gestão de Insumos</p>
+                <p className="text-sm" style={{ color: txtMut }}>Duração: 10:25</p>
               </div>
             </div>
             <div className="flex justify-center">

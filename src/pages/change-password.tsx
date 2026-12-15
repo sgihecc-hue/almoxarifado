@@ -30,12 +30,12 @@ export function ChangePassword() {
     setError('')
 
     if (newPassword.length < 8) {
-      setError('A senha deve ter no minimo 8 caracteres')
+      setError('A senha deve ter no mínimo 8 caracteres')
       return
     }
 
     if (newPassword !== confirmPassword) {
-      setError('As senhas nao coincidem')
+      setError('As senhas não coincidem')
       return
     }
 
@@ -94,7 +94,7 @@ export function ChangePassword() {
           </div>
           <h1 className="text-2xl font-bold text-gray-900">Alterar Senha</h1>
           <p className="text-gray-600 mt-2">
-            Por seguranca, voce precisa criar uma nova senha para acessar o sistema.
+            Por segurança, você precisa criar uma nova senha para acessar o sistema.
           </p>
         </div>
 
@@ -110,7 +110,7 @@ export function ChangePassword() {
                 required
                 minLength={8}
                 className="pl-10 bg-white border-gray-300"
-                placeholder="Minimo 8 caracteres"
+                placeholder="Mínimo 8 caracteres"
               />
               <Lock className="w-5 h-5 text-gray-400 absolute left-3 top-2" />
             </div>

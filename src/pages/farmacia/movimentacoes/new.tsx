@@ -179,15 +179,15 @@ export function NewPharmacyLoan({ scope }: { scope: LoanScope }) {
     if (!origem.trim()) return 'Informe a Origem.'
     if (!destino.trim()) return 'Informe o Destino.'
     if (!enviandoEnabled && !recebendoEnabled) return 'Marque pelo menos "ENVIANDO" ou "RECEBENDO".'
-    if (items.length === 0) return 'Adicione pelo menos um item (busque pelo nome ou codigo).'
+    if (items.length === 0) return 'Adicione pelo menos um item (busque pelo nome ou código).'
     const bad = items.find((r) => !r.item_description.trim() || r.quantity <= 0)
-    if (bad) return `Verifique o item "${bad.item_description || '(sem nome)'}" — quantidade obrigatoria.`
+    if (bad) return `Verifique o item "${bad.item_description || '(sem nome)'}" — quantidade obrigatória.`
     const semLote = items.find((r) => !r.batch_number || !r.batch_number.trim())
-    if (semLote) return `Lote obrigatorio no item "${semLote.item_description}".`
+    if (semLote) return `Lote obrigatório no item "${semLote.item_description}".`
     const semValidade = items.find((r) => !r.validity_date)
-    if (semValidade) return `Validade obrigatoria no item "${semValidade.item_description}".`
-    if (enviandoEnabled && enviandoRows.length === 0) return 'Voce marcou ENVIANDO mas nao adicionou nenhum item enviado.'
-    if (recebendoEnabled && recebendoRows.length === 0) return 'Voce marcou RECEBENDO mas nao adicionou nenhum item recebido.'
+    if (semValidade) return `Validade obrigatória no item "${semValidade.item_description}".`
+    if (enviandoEnabled && enviandoRows.length === 0) return 'Você marcou ENVIANDO mas não adicionou nenhum item enviado.'
+    if (recebendoEnabled && recebendoRows.length === 0) return 'Você marcou RECEBENDO mas não adicionou nenhum item recebido.'
     return null
   }
 

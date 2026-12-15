@@ -168,10 +168,10 @@ export function Ressuprimento() {
       const linhas = (data ?? []) as LinhaRessuprimento[]
 
       const cab = [
-        'Codigo', 'Item', 'Unidade', 'Saldo atual', 'Consumo 8 semanas', 'Consumo semanal',
-        'CDM', 'Consumo mensal', 'Prazo reposicao (dias)', 'Prazo padrao do POP',
-        'Ponto de ressuprimento', 'Estoque minimo (45d)', 'Compra sugerida (90d)',
-        'Dias de cobertura', 'Situacao',
+        'Código', 'Item', 'Unidade', 'Saldo atual', 'Consumo 8 semanas', 'Consumo semanal',
+        'CDM', 'Consumo mensal', 'Prazo reposição (dias)', 'Prazo padrão do POP',
+        'Ponto de ressuprimento', 'Estoque mínimo (45d)', 'Compra sugerida (90d)',
+        'Dias de cobertura', 'Situação',
       ]
       const esc = (v: unknown) => {
         const s = v === null || v === undefined ? '' : String(v)
@@ -179,7 +179,7 @@ export function Ressuprimento() {
       }
       const corpo = linhas.map((r) => [
         r.codigo, r.item, r.unidade, r.saldo_atual, r.consumo_periodo, r.consumo_semanal,
-        r.cdm, r.consumo_mensal, r.prazo_reposicao, r.prazo_padrao ? 'sim' : 'nao',
+        r.cdm, r.consumo_mensal, r.prazo_reposicao, r.prazo_padrao ? 'sim' : 'não',
         r.ponto_ressuprimento, r.estoque_minimo, r.compra_estimada_90d,
         r.dias_de_cobertura, r.situacao,
       ].map(esc).join(';'))
@@ -188,8 +188,8 @@ export function Ressuprimento() {
       const rodape = [
         '',
         esc(`Emitido em ${emissao} — POP.ALMXEPRO.09`),
-        esc('Base: consumo das ultimas 8 semanas completas (pedidos atendidos + saidas diretas)'),
-        esc('Prazo padrao do POP = 30 dias, ainda nao confirmado pelo Setor de Compras'),
+        esc('Base: consumo das últimas 8 semanas completas (pedidos atendidos + saídas diretas)'),
+        esc('Prazo padrão do POP = 30 dias, ainda não confirmado pelo Setor de Compras'),
       ]
 
       // BOM na frente para o Excel abrir os acentos corretamente.

@@ -171,7 +171,7 @@ export function RequestActions({ request, onUpdate }: RequestActionsProps) {
 
   const searchEmployee = async () => {
     if (!searchQuery.trim()) {
-      setEmployeeError('Digite a matricula ou nome')
+      setEmployeeError('Digite a matrícula ou nome')
       return
     }
     setSearchingEmployee(true)
@@ -189,7 +189,7 @@ export function RequestActions({ request, onUpdate }: RequestActionsProps) {
         if (found) {
           setEmployee(found)
         } else {
-          setEmployeeError('Colaborador nao encontrado')
+          setEmployeeError('Colaborador não encontrado')
         }
       } else {
         // Search by name
@@ -640,7 +640,7 @@ export function RequestActions({ request, onUpdate }: RequestActionsProps) {
                   setShowResults(false)
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && searchEmployee()}
-                placeholder="Digite matricula ou nome..."
+                placeholder="Digite matrícula ou nome..."
                 className="flex-1 bg-white"
               />
               <Button type="button" variant="outline" onClick={searchEmployee} disabled={searchingEmployee}>

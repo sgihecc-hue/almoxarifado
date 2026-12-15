@@ -85,8 +85,8 @@ export function lerQuantidade(texto: string | number | null | undefined, opts: {
 export function erroQuantidade(texto: string | number | null | undefined, opts: { inteiro?: boolean; min?: number } = {}): string | null {
   const { inteiro = true, min = 1 } = opts
   const n = lerQuantidade(texto, { inteiro })
-  if (n === null) return inteiro ? 'Informe uma quantidade inteira (sem casas decimais).' : 'Informe uma quantidade valida.'
-  if (n < min) return `A quantidade deve ser no minimo ${min}.`
+  if (n === null) return inteiro ? 'Informe uma quantidade inteira (sem casas decimais).' : 'Informe uma quantidade válida.'
+  if (n < min) return `A quantidade deve ser no mínimo ${min}.`
   return null
 }
 
@@ -96,7 +96,7 @@ export function erroQuantidade(texto: string | number | null | undefined, opts: 
  *   const r = await supabase.from('x').update(v).eq('id', id).select('id')
  *   exigirLinhas(r)
  */
-export function exigirLinhas<T>(r: { data: T[] | null; error: unknown }, msg = 'Nao foi possivel salvar: sem permissao ou registro nao encontrado.'): T[] {
+export function exigirLinhas<T>(r: { data: T[] | null; error: unknown }, msg = 'Não foi possível salvar: sem permissão ou registro não encontrado.'): T[] {
   if (r.error) throw r.error
   if (!r.data || r.data.length === 0) throw new Error(msg)
   return r.data

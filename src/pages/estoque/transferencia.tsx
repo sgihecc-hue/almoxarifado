@@ -179,8 +179,8 @@ export function Transferencia() {
     return (
       <div className="max-w-3xl mx-auto p-6">
         <div className="p-6" style={glass}>
-          <h1 className="text-xl font-semibold" style={{ color: txt }}>Sem permissao</h1>
-          <p className="text-sm mt-2" style={{ color: txtSec }}>Apenas coordenacao/farmaceutico podem transferir entre estoques.</p>
+          <h1 className="text-xl font-semibold" style={{ color: txt }}>Sem permissão</h1>
+          <p className="text-sm mt-2" style={{ color: txtSec }}>Apenas coordenação/farmacêutico podem transferir entre estoques.</p>
         </div>
       </div>
     )
@@ -247,13 +247,13 @@ export function Transferencia() {
           <label style={labelStyle}>Adicionar item</label>
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: txtMut }} />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar item por nome ou codigo..." style={{ ...inputStyle, paddingLeft: 36 }} />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar item por nome ou código..." style={{ ...inputStyle, paddingLeft: 36 }} />
             {search && (
               <div className="mt-2 max-h-56 overflow-y-auto rounded-lg" style={{ border: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'}` }}>
                 {filtered.map((i) => (
                   <button key={i.id} onClick={() => addItem(i)} className="w-full text-left p-3 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors block">
                     <p className="text-sm font-medium" style={{ color: txt }}>{i.name}</p>
-                    <p className="text-xs" style={{ color: txtMut }}>{i.code || 'sem codigo'} • {i.unit}</p>
+                    <p className="text-xs" style={{ color: txtMut }}>{i.code || 'sem código'} • {i.unit}</p>
                   </button>
                 ))}
               </div>
@@ -267,7 +267,7 @@ export function Transferencia() {
               <thead>
                 <tr className="text-xs" style={{ background: mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)', color: txtMut }}>
                   <th className="text-left p-2">Item</th>
-                  <th className="text-right p-2 w-28">Disponivel</th>
+                  <th className="text-right p-2 w-28">Disponível</th>
                   <th className="text-right p-2 w-32">Transferir</th>
                   <th className="w-12"></th>
                 </tr>
@@ -306,16 +306,16 @@ export function Transferencia() {
         )}
 
         <div>
-          <label style={labelStyle}>Observacao</label>
+          <label style={labelStyle}>Observação</label>
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
-            placeholder="Motivo da transferencia..." style={{ ...inputStyle, resize: 'vertical' as const }} />
+            placeholder="Motivo da transferência..." style={{ ...inputStyle, resize: 'vertical' as const }} />
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={() => navigate(-1)}>Cancelar</Button>
           <Button onClick={handleSubmit} disabled={!canSubmit || submitting} className="bg-emerald-600 hover:bg-emerald-700 text-white">
             {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
-            Registrar transferencia
+            Registrar transferência
           </Button>
         </div>
       </div>

@@ -207,22 +207,22 @@ export interface ExpiringToWriteoffRow {
 // ---------- Rotulos PT-BR ----------
 export const MOVEMENT_TYPE_LABEL: Record<MovementType, string> = {
   ENTRADA_NF: 'Entrada por Nota Fiscal',
-  SOLICITACAO: 'Solicitacao',
-  PRESCRICAO: 'Prescricao medica',
-  DEVOLUCAO_INT: 'Devolucao interna',
-  TRANSFERENCIA: 'Transferencia entre satelites',
-  SAIDA_AVULSA: 'Saida avulsa',
-  RETORNO_EMPRESTIMO: 'Retorno de emprestimo',
+  SOLICITACAO: 'Solicitação',
+  PRESCRICAO: 'Prescrição médica',
+  DEVOLUCAO_INT: 'Devolução interna',
+  TRANSFERENCIA: 'Transferência entre satélites',
+  SAIDA_AVULSA: 'Saída avulsa',
+  RETORNO_EMPRESTIMO: 'Retorno de empréstimo',
   AJUSTE: 'Ajuste manual',
 }
 
 export const SAIDA_AVULSA_REASON_LABEL: Record<SaidaAvulsaReason, string> = {
-  emprestimo: 'Emprestimo',
-  devolucao_fornecedor: 'Devolucao ao fornecedor',
+  emprestimo: 'Empréstimo',
+  devolucao_fornecedor: 'Devolução ao fornecedor',
   quebra: 'Quebra',
   vencimento: 'Vencimento',
-  obito_sem_reaproveitamento: 'Obito (sem reaproveitamento)',
-  defeito_fabricacao: 'Defeito de fabricacao',
+  obito_sem_reaproveitamento: 'Óbito (sem reaproveitamento)',
+  defeito_fabricacao: 'Defeito de fabricação',
   embalagem_violada: 'Embalagem violada',
   falha_fracionamento: 'Falha no fracionamento',
   outro: 'Outro',

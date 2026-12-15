@@ -22,9 +22,9 @@ import { saveAs } from 'file-saver'
 type Tab = 'prontuario' | 'local' | 'usuario' | 'global' | 'parado' | 'perdas'
 
 const TAB_LABELS: Record<Tab, string> = {
-  prontuario: 'Por Prontuario',
+  prontuario: 'Por Prontuário',
   local: 'Por Estoque',
-  usuario: 'Por Usuario',
+  usuario: 'Por Usuário',
   global: 'Consumo Global',
   parado: 'Valor Parado',
   perdas: 'Perdas (Quebra/Venc)',
@@ -178,9 +178,9 @@ export function FarmaciaMultiEstoqueReport() {
               <Pill className="w-6 h-6" style={{ color: '#10b981' }} />
             </div>
             <div>
-              <h1 className="text-2xl font-bold" style={{ color: txt }}>Relatorios da Farmacia (multi-estoque)</h1>
+              <h1 className="text-2xl font-bold" style={{ color: txt }}>Relatórios da Farmácia (multi-estoque)</h1>
               <p className="text-sm" style={{ color: txtSec }}>
-                Consumo por prontuario, por estoque e global · valor parado e perdas
+                Consumo por prontuário, por estoque e global · valor parado e perdas
               </p>
             </div>
           </div>
@@ -266,7 +266,7 @@ export function FarmaciaMultiEstoqueReport() {
           <div className="text-center py-12">
             <FileText className="w-10 h-10 mx-auto mb-3" style={{ color: txtMut }} />
             <p className="text-sm" style={{ color: txtMut }}>
-              Sem dados para o periodo. As views populam conforme dispensacoes / movimentacoes acontecem.
+              Sem dados para o período. As views populam conforme dispensações / movimentações acontecem.
             </p>
           </div>
         ) : (
@@ -278,23 +278,23 @@ export function FarmaciaMultiEstoqueReport() {
                   color: txtMut,
                 }}>
                   {tab === 'prontuario' && (<>
-                    <th className="text-left p-2">Prontuario</th>
-                    <th className="text-left p-2">Mes</th>
+                    <th className="text-left p-2">Prontuário</th>
+                    <th className="text-left p-2">Mês</th>
                     <th className="text-left p-2">Item</th>
                     <th className="text-right p-2">Qtd</th>
-                    <th className="text-right p-2">Custo medio</th>
+                    <th className="text-right p-2">Custo médio</th>
                     <th className="text-right p-2">Custo total</th>
                   </>)}
                   {tab === 'local' && (<>
                     <th className="text-left p-2">Estoque</th>
-                    <th className="text-left p-2">Mes</th>
+                    <th className="text-left p-2">Mês</th>
                     <th className="text-left p-2">Tipo de movimento</th>
                     <th className="text-right p-2">Qtd total</th>
                     <th className="text-right p-2">Custo total</th>
                   </>)}
                   {tab === 'usuario' && (<>
-                    <th className="text-left p-2">Usuario</th>
-                    <th className="text-left p-2">Mes</th>
+                    <th className="text-left p-2">Usuário</th>
+                    <th className="text-left p-2">Mês</th>
                     <th className="text-left p-2">Tipo de movimento</th>
                     <th className="text-left p-2">Item</th>
                     <th className="text-right p-2">Movs.</th>
@@ -302,7 +302,7 @@ export function FarmaciaMultiEstoqueReport() {
                     <th className="text-right p-2">Custo total</th>
                   </>)}
                   {tab === 'global' && (<>
-                    <th className="text-left p-2">Mes</th>
+                    <th className="text-left p-2">Mês</th>
                     <th className="text-left p-2">Item</th>
                     <th className="text-right p-2">Qtd total</th>
                     <th className="text-right p-2">Custo total</th>
@@ -313,7 +313,7 @@ export function FarmaciaMultiEstoqueReport() {
                     <th className="text-right p-2">Valor parado</th>
                   </>)}
                   {tab === 'perdas' && (<>
-                    <th className="text-left p-2">Mes</th>
+                    <th className="text-left p-2">Mês</th>
                     <th className="text-left p-2">Estoque</th>
                     <th className="text-left p-2">Motivo</th>
                     <th className="text-right p-2">Qtd</th>
@@ -347,7 +347,7 @@ export function FarmaciaMultiEstoqueReport() {
                       <td className="p-2"><span className="px-2 py-0.5 text-xs rounded" style={{
                         background: mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)',
                       }}>{r.movement_type}</span></td>
-                      <td className="p-2" style={{ color: txtSec }}>{r.item_type === 'pharmacy' ? 'Farmacia' : 'Almoxarifado'}</td>
+                      <td className="p-2" style={{ color: txtSec }}>{r.item_type === 'pharmacy' ? 'Farmácia' : 'Almoxarifado'}</td>
                       <td className="p-2 text-right">{r.movimentos}</td>
                       <td className="p-2 text-right">{r.qtd_total}</td>
                       <td className="p-2 text-right font-semibold">{formatBRL(r.custo_total)}</td>
@@ -391,8 +391,8 @@ export function FarmaciaMultiEstoqueReport() {
         <div className="flex gap-2">
           <BarChart3 size={16} className="mt-0.5 flex-shrink-0" />
           <p>
-            Os relatorios populam automaticamente conforme dispensacoes, transferencias, saidas
-            avulsas e devolucoes sao registradas. Granularidade mensal.
+            Os relatórios populam automaticamente conforme dispensações, transferências, saídas
+            avulsas e devoluções são registradas. Granularidade mensal.
           </p>
         </div>
       </div>

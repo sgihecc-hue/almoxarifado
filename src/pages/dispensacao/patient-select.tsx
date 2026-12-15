@@ -147,7 +147,7 @@ export function PatientSelect() {
           }}
         ><ArrowLeft size={18} /></button>
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: txt }}>Nova Dispensacao</h1>
+          <h1 className="text-2xl font-bold" style={{ color: txt }}>Nova Dispensação</h1>
           <p className="text-sm" style={{ color: txtSec }}>Selecione ou cadastre o paciente</p>
         </div>
       </div>

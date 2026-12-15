@@ -35,9 +35,9 @@ const optionalNumber = z.preprocess(
 )
 
 const itemSchema = z.object({
-  code: z.string().min(1, 'Codigo e obrigatorio'),
+  code: z.string().min(1, 'Código e obrigatório'),
   barcode: z.string().optional(),
-  name: z.string().min(3, 'Nome deve ter no minimo 3 caracteres'),
+  name: z.string().min(3, 'Nome deve ter no mínimo 3 caracteres'),
   description: z.string().optional(),
   category: z.string(),
   unit: z.string(),
@@ -75,7 +75,7 @@ interface AddItemDialogProps {
 
 const unitOptions = [
   { value: 'Un', label: 'Unidade (Un)' },
-  { value: 'Pc', label: 'Peca (Pc)' },
+  { value: 'Pc', label: 'Peça (Pc)' },
   { value: 'Cx', label: 'Caixa (Cx)' },
   { value: 'Fr', label: 'Frasco (Fr)' },
   { value: 'Amp', label: 'Ampola (Amp)' },
@@ -83,7 +83,7 @@ const unitOptions = [
   { value: 'Rl', label: 'Rolo (Rl)' },
   { value: 'Lt', label: 'Litro (Lt)' },
   { value: 'Kg', label: 'Quilograma (Kg)' },
-  { value: 'Gl', label: 'Galao (Gl)' },
+  { value: 'Gl', label: 'Galão (Gl)' },
   { value: 'ml', label: 'Mililitro (ml)' },
   { value: 'g', label: 'Grama (g)' },
   { value: 'Pr', label: 'Par (Pr)' },
@@ -248,7 +248,7 @@ export function AddItemDialog({ type, open, onOpenChange, onSuccess }: AddItemDi
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="code">Codigo *</Label>
+              <Label htmlFor="code">Código *</Label>
               <Input
                 id="code"
                 {...register('code')}
@@ -334,12 +334,12 @@ export function AddItemDialog({ type, open, onOpenChange, onSuccess }: AddItemDi
           </div>
 
           <div>
-            <Label htmlFor="description">Descricao</Label>
+            <Label htmlFor="description">Descrição</Label>
             <textarea
               id="description"
               {...register('description')}
               className="w-full mt-1 rounded-md border border-input px-3 py-2 min-h-[80px] bg-white"
-              placeholder="Digite uma descricao para o item (opcional)"
+              placeholder="Digite uma descrição para o item (opcional)"
             />
             {errors.description && (
               <p className="text-sm text-red-500 mt-1">{errors.description.message}</p>

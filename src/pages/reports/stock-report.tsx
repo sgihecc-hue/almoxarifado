@@ -71,7 +71,7 @@ type StockFilter = 'all' | 'com_saldo' | 'normal' | 'low' | 'critical' | 'out'
 
 function getStockStatus(item: StockItem) {
   if (item.current_stock === 0) return { label: 'Sem Estoque', color: '#ef4444', bg: 'rgba(239,68,68,0.12)', key: 'out' }
-  if (item.current_stock <= item.min_stock * 0.5) return { label: 'Critico', color: '#f97316', bg: 'rgba(249,115,22,0.12)', key: 'critical' }
+  if (item.current_stock <= item.min_stock * 0.5) return { label: 'Crítico', color: '#f97316', bg: 'rgba(249,115,22,0.12)', key: 'critical' }
   if (item.current_stock <= item.min_stock) return { label: 'Estoque Baixo', color: '#eab308', bg: 'rgba(234,179,8,0.12)', key: 'low' }
   return { label: 'Normal', color: '#22c55e', bg: 'rgba(34,197,94,0.12)', key: 'normal' }
 }
@@ -102,7 +102,7 @@ export function StockReport({ type }: StockReportProps) {
   const NOME_ESTOQUE: Record<string, string> = { CAF: 'CAF', SAT_1: 'Satélite 1', SAT_2: 'Satélite 2', SAT_T: 'Satélite Térreo', TODOS: 'Todos os estoques' }
 
   const table = type === 'pharmacy' ? 'pharmacy_items' : 'warehouse_items'
-  const title = type === 'pharmacy' ? `Relatorio de Estoque — Farmacia (${NOME_ESTOQUE[estoqueSel] ?? estoqueSel})` : 'Relatorio de Estoque — Almoxarifado'
+  const title = type === 'pharmacy' ? `Relatório de Estoque — Farmácia (${NOME_ESTOQUE[estoqueSel] ?? estoqueSel})` : 'Relatório de Estoque — Almoxarifado'
   const Icon = type === 'pharmacy' ? Pill : Package2
 
   const txt = mode === 'dark' ? '#e8f0ec' : '#0d2e1c'
@@ -344,19 +344,19 @@ td.n,th.n{text-align:right}tfoot td{font-weight:bold;background:#fafafa}</style>
     const data = filteredItems.map(item => {
       const status = getStockStatus(item)
       const linha: Record<string, string | number> = {
-        'Codigo': item.code ?? '',
+        'Código': item.code ?? '',
         'Nome': item.name,
         'Categoria': item.category ?? '',
         ...(type === 'pharmacy' ? { 'Grupo de valor': grupoFarmacia(item) } : {}),
         'Unidade': item.unit ?? '',
         'Estoque Atual': item.current_stock,
-        'Estoque Minimo': item.min_stock,
-        'Preco Unit.': precoDe(item),
+        'Estoque Mínimo': item.min_stock,
+        'Preço Unit.': precoDe(item),
         'Valor Total': item.current_stock * precoDe(item),
         'Status': status.label,
         'Lotes': textoLotes(lotesDoItem(item)),
         'Qtd consignada (não é do hospital)': qtdConsignada(lotesDoItem(item)),
-        'Validade mais proxima': dataBR(validadeMaisProxima(lotesDoItem(item))),
+        'Validade mais próxima': dataBR(validadeMaisProxima(lotesDoItem(item))),
       }
       // Farmacia: saldo de cada estoque (CAF, SAT_1, SAT_2, SAT_T), no fim
       if (type === 'pharmacy') {
@@ -388,7 +388,7 @@ td.n,th.n{text-align:right}tfoot td{font-weight:bold;background:#fafafa}</style>
     // Aba "Por lote": uma linha por lote com saldo, ordenada por validade.
     const porLote = filteredItems.flatMap((item) =>
       lotesDoItem(item).map((l) => ({
-        'Codigo': item.code ?? '',
+        'Código': item.code ?? '',
         'Nome': item.name,
         'Unidade': item.unit ?? '',
         'Lote': l.lote,
@@ -431,7 +431,7 @@ td.n,th.n{text-align:right}tfoot td{font-weight:bold;background:#fafafa}</style>
     { label: 'Com saldo', value: items.filter(i => Number(i.current_stock) > 0).length, color: '#0ea5e9', filter: 'com_saldo' as StockFilter },
     { label: 'Normal', value: stats.normal, color: '#22c55e', filter: 'normal' as StockFilter },
     { label: 'Estoque Baixo', value: stats.low, color: '#eab308', filter: 'low' as StockFilter },
-    { label: 'Critico', value: stats.critical, color: '#f97316', filter: 'critical' as StockFilter },
+    { label: 'Crítico', value: stats.critical, color: '#f97316', filter: 'critical' as StockFilter },
     { label: 'Sem Estoque', value: stats.out, color: '#ef4444', filter: 'out' as StockFilter },
   ]
 
@@ -526,7 +526,7 @@ td.n,th.n{text-align:right}tfoot td{font-weight:bold;background:#fafafa}</style>
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: txtMut }} />
           <input
             type="text"
-            placeholder="Buscar por nome ou codigo..."
+            placeholder="Buscar por nome ou código..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ ...inputStyle, paddingLeft: 34, width: '100%' }}
@@ -552,13 +552,13 @@ td.n,th.n{text-align:right}tfoot td{font-weight:bold;background:#fafafa}</style>
           <thead>
             <tr style={{ borderBottom: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}` }}>
               {[
-                { label: 'Codigo', field: 'code' as SortField },
+                { label: 'Código', field: 'code' as SortField },
                 { label: 'Nome', field: 'name' as SortField },
                 { label: 'Categoria', field: 'category' as SortField },
                 { label: 'Unidade', field: null },
                 ...(type === 'pharmacy' ? locais.map((l) => ({ label: l.code, field: null })) : []),
                 { label: type === 'pharmacy' ? 'Total' : 'Estoque Atual', field: 'current_stock' as SortField },
-                { label: 'Estoque Minimo', field: 'min_stock' as SortField },
+                { label: 'Estoque Mínimo', field: 'min_stock' as SortField },
                 { label: 'Status', field: 'status' as SortField },
               ].map((col) => (
                 <th

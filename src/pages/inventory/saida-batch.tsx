@@ -322,7 +322,7 @@ export function SaidaBatch({ type }: SaidaBatchProps) {
       setLines([])
       setTimeout(() => navigate(backTo), 1200)
     } catch (e: any) {
-      console.error('Saida error:', e)
+      console.error('Saída error:', e)
       setError(getErrorMessage(e))
       enviandoRef.current = false
       setSubmitting(false)

@@ -274,7 +274,7 @@ class PatientsService {
           admission_date: input.admission_date || hojeLocal(),
         })
       if (e2) {
-        console.error('Falha ao criar admissao do paciente:', e2)
+        console.error('Falha ao criar admissão do paciente:', e2)
         throw new Error('Paciente cadastrado, mas a internação não foi aberta: ' + e2.message + '. Use "Internar" na lista.')
       }
     }

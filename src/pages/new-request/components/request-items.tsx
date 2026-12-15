@@ -389,7 +389,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
                         <p>
                           <strong>Paciente:</strong> {selectedItem.justificativa_patient_name}
                           {selectedItem.justificativa_prontuario && (
-                            <> | <strong>Prontuario:</strong> {selectedItem.justificativa_prontuario}</>
+                            <> | <strong>Prontuário:</strong> {selectedItem.justificativa_prontuario}</>
                           )}
                         </p>
                       )}
@@ -528,7 +528,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
               </>
             ) : (
               <div>
-                <Label>Enfermeira de Plantao *</Label>
+                <Label>Enfermeira de Plantão *</Label>
                 <Input value={nurseName} onChange={(e) => setNurseName(e.target.value)} placeholder="Nome da enfermeira" className="mt-1" />
               </div>
             )}

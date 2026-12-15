@@ -211,7 +211,7 @@ export function VencimentosABaixar() {
       bg: mode === 'dark' ? 'rgba(239,68,68,0.12)' : 'rgba(254,226,226,0.8)',
       border: mode === 'dark' ? 'rgba(239,68,68,0.3)' : 'rgba(239,68,68,0.25)',
       badge: '#ef4444',
-      label: 'Vence em < 1 mes',
+      label: 'Vence em < 1 mês',
     },
     '3m': {
       bg: mode === 'dark' ? 'rgba(249,115,22,0.12)' : 'rgba(255,237,213,0.8)',
@@ -276,9 +276,9 @@ export function VencimentosABaixar() {
     return (
       <div className="max-w-3xl mx-auto p-6">
         <div className="p-6" style={glass}>
-          <h1 className="text-xl font-semibold" style={{ color: txt }}>Sem permissao</h1>
+          <h1 className="text-xl font-semibold" style={{ color: txt }}>Sem permissão</h1>
           <p className="text-sm mt-2" style={{ color: txtSec }}>
-            Apenas coordenacao/farmaceutico podem acessar esta pagina.
+            Apenas coordenação/farmacêutico podem acessar esta página.
           </p>
         </div>
       </div>
@@ -306,7 +306,7 @@ export function VencimentosABaixar() {
             <AlertTriangle size={22} /> Itens a Vencer — {moduloLabel}
           </h1>
           <p className="text-sm" style={{ color: txtSec }}>
-            Itens proximos do vencimento e itens vencidos para baixa em massa.
+            Itens próximos do vencimento e itens vencidos para baixa em massa.
           </p>
         </div>
       </div>
@@ -343,7 +343,7 @@ export function VencimentosABaixar() {
       <section className="space-y-3">
         <h2 className="text-lg font-bold flex items-center gap-2" style={{ color: txt }}>
           <AlertTriangle size={18} style={{ color: '#f59e0b' }} />
-          Proximos de Vencer
+          Próximos de Vencer
         </h2>
 
         {loadingAlerts ? (
@@ -354,7 +354,7 @@ export function VencimentosABaixar() {
           <div className="p-8 text-center" style={glass}>
             <CheckCircle2 size={32} className="mx-auto mb-3" style={{ color: '#10b981' }} />
             <p className="text-sm font-medium" style={{ color: txtSec }}>
-              Nenhum item proximo do vencimento!
+              Nenhum item próximo do vencimento!
             </p>
           </div>
         ) : (

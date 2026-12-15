@@ -116,7 +116,7 @@ export function DispensationDetails() {
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-4">
         <AlertCircle size={48} style={{ color: txtMut }} />
-        <p style={{ color: txtMut }}>Dispensacao nao encontrada</p>
+        <p style={{ color: txtMut }}>Dispensação não encontrada</p>
         <Button variant="outline" onClick={() => navigate('/dispensacao')}>Voltar</Button>
       </div>
     )
@@ -149,11 +149,11 @@ export function DispensationDetails() {
               Dispensacao #{d.dispensation_number}
               {d.tipo === 'requisicao' ? (
                 <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
-                  <Building2 size={12} /> Requisicao
+                  <Building2 size={12} /> Requisição
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                  <User size={12} /> Prescricao
+                  <User size={12} /> Prescrição
                 </span>
               )}</h1>
             <p className="text-sm" style={{ color: txtSec }}>
@@ -164,11 +164,11 @@ export function DispensationDetails() {
         <div className="flex items-center gap-3">
           {d.status === 'completed' ? (
             <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-green-100 text-green-800">
-              <CheckCircle2 size={16} /> Concluida
+              <CheckCircle2 size={16} /> Concluída
             </span>
           ) : d.status === 'pending_approval' ? (
             <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-amber-100 text-amber-800">
-              <Clock size={16} /> Aguardando aprovacao
+              <Clock size={16} /> Aguardando aprovação
             </span>
           ) : (
             <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-red-100 text-red-800">
@@ -190,7 +190,7 @@ export function DispensationDetails() {
             {/* Data da RM: opcional — travessao quando nao informada. */}
             {infoItem('Data da RM', fmtDate(d.rm_date))}
             {d.patient_name && infoItem('Paciente', d.patient_name)}
-            {d.notes && infoItem('Observacoes', d.notes)}
+            {d.notes && infoItem('Observações', d.notes)}
           </div>
         </div>
       ) : (
@@ -203,7 +203,7 @@ export function DispensationDetails() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {infoItem('Nome do Paciente', d.patient_name || undefined)}
-              {infoItem('N. Prontuario', d.medical_record_number || undefined)}
+              {infoItem('N. Prontuário', d.medical_record_number || undefined)}
               {infoItem('Leito / Quarto', d.patient_bed_room)}
               {infoItem('Setor', d.sector)}
             </div>
@@ -213,12 +213,12 @@ export function DispensationDetails() {
           <div className="p-6" style={glass}>
             <div className="flex items-center gap-2 mb-4">
               <FileText size={18} style={{ color: txt }} />
-              <h2 className="text-lg font-semibold" style={{ color: txt }}>Prescricao Medica</h2>
+              <h2 className="text-lg font-semibold" style={{ color: txt }}>Prescrição Médica</h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {infoItem('Medico Prescritor', d.prescribing_doctor || undefined)}
-              {infoItem('N. da Prescricao', d.prescription_number || undefined)}
-              {d.notes && infoItem('Observacoes', d.notes)}
+              {infoItem('Médico Prescritor', d.prescribing_doctor || undefined)}
+              {infoItem('N. da Prescrição', d.prescription_number || undefined)}
+              {d.notes && infoItem('Observações', d.notes)}
             </div>
           </div>
         </>
@@ -239,7 +239,7 @@ export function DispensationDetails() {
         <table className="w-full">
           <thead>
             <tr style={{ borderBottom: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}` }}>
-              <th className="text-left px-4 py-2 text-xs font-semibold uppercase" style={{ color: txtMut }}>Codigo</th>
+              <th className="text-left px-4 py-2 text-xs font-semibold uppercase" style={{ color: txtMut }}>Código</th>
               <th className="text-left px-4 py-2 text-xs font-semibold uppercase" style={{ color: txtMut }}>Medicamento</th>
               <th className="text-left px-4 py-2 text-xs font-semibold uppercase" style={{ color: txtMut }}>Lote</th>
               <th className="text-center px-4 py-2 text-xs font-semibold uppercase" style={{ color: txtMut }}>Validade</th>
@@ -270,7 +270,7 @@ export function DispensationDetails() {
       <div className="p-6" style={glass}>
         <div className="flex items-center gap-2 mb-4">
           <Clock size={18} style={{ color: txt }} />
-          <h2 className="text-lg font-semibold" style={{ color: txt }}>Informacoes do Registro</h2>
+          <h2 className="text-lg font-semibold" style={{ color: txt }}>Informações do Registro</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {infoItem('Registrado por', d.created_by_name)}
@@ -295,7 +295,7 @@ export function DispensationDetails() {
               ...glass,
               borderColor: 'rgba(239,68,68,0.3)',
             }}>
-              <h3 className="font-semibold text-sm mb-2" style={{ color: txt }}>Cancelar Dispensacao</h3>
+              <h3 className="font-semibold text-sm mb-2" style={{ color: txt }}>Cancelar Dispensação</h3>
               <textarea
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
@@ -327,7 +327,7 @@ export function DispensationDetails() {
               className="text-red-600 border-red-200 hover:bg-red-50"
               onClick={() => setShowCancel(true)}
             >
-              <XCircle size={16} className="mr-2" /> Cancelar Dispensacao
+              <XCircle size={16} className="mr-2" /> Cancelar Dispensação
             </Button>
           )}
         </div>

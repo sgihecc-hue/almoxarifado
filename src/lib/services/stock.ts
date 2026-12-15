@@ -147,7 +147,7 @@ class StockService {
 
     if (error) {
       console.error('StockService.listOpenLoans:', error)
-      throw new Error('Erro ao listar emprestimos: ' + error.message)
+      throw new Error('Erro ao listar empréstimos: ' + error.message)
     }
     return (data || []) as OpenLoanRow[]
   }
@@ -177,7 +177,7 @@ class StockService {
 
     if (error) {
       console.error('StockService.listMovementsByItem:', error)
-      throw new Error('Erro ao listar movimentacoes: ' + error.message)
+      throw new Error('Erro ao listar movimentações: ' + error.message)
     }
     return (data || []) as StockMovement[]
   }
