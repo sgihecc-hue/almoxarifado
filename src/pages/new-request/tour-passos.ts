@@ -17,8 +17,8 @@ export const PASSOS_PEDIDO: Record<NomeTour, PassoTour[]> = {
     },
     {
       element: '[data-tour="tipo-almox"]',
-      titulo: 'Almoxarifado é outra coisa',
-      texto: 'Use só para material de <b>escritório</b>, <b>limpeza</b> e equipamentos.',
+      titulo: 'Almoxarifado fica desativado',
+      texto: 'O pedido da enfermagem é sempre para a <b>farmácia</b>, então esse cartão fica cinza.',
       lado: 'bottom',
     },
     {

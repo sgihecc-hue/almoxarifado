@@ -25,7 +25,7 @@ import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import type { RequestType } from './types'
 import { ALMOX_STOCK_ID, SAT_T_DEPARTMENT_ID, SAT_T_STOCK_ID } from '@/lib/constants/stock-locations'
-import { iniciarTour, tourNoPrimeiroAcesso, type NomeTour } from '@/lib/tour'
+import { iniciarTour, tourNoPrimeiroAcesso, statusTour, type NomeTour } from '@/lib/tour'
 import { PASSOS_PEDIDO } from './tour-passos'
 
 const steps = [
@@ -54,6 +54,16 @@ export function NewRequest() {
 
   const [currentStep, setCurrentStep] = useState(0)
   const [requestType, setRequestType] = useState<RequestType | null>(null)
+  // Enfermagem (setores em farmacia_setores_enfermagem): pedido sempre para a farmacia.
+  const [ehEnfermagem, setEhEnfermagem] = useState(false)
+  useEffect(() => {
+    let vivo = true
+    void statusTour().then((s) => { if (vivo) setEhEnfermagem(!!s?.enfermagem) })
+    return () => { vivo = false }
+  }, [user?.id])
+  useEffect(() => {
+    if (ehEnfermagem && requestType !== 'pharmacy') setRequestType('pharmacy')
+  }, [ehEnfermagem, requestType])
   const [details, setDetails] = useState<RequestDetailsType | null>(null)
   const [items, setItems] = useState<RequestItem[]>([])
   // Satelite Terreo atende com MATERIAL (catalogo do almox, estoque SAT_T): pedido
@@ -642,6 +652,7 @@ export function NewRequest() {
             <RequestTypeStep
               type={requestType}
               onTypeSelect={setRequestType}
+              almoxBloqueado={ehEnfermagem}
             />
             <div className="flex justify-center gap-4">
               <Button
@@ -666,6 +677,7 @@ export function NewRequest() {
               }}
               defaultValues={details || undefined}
               requestType={requestType}
+              ehEnfermagem={ehEnfermagem}
             />
             <div className="flex justify-center gap-4">
               <Button

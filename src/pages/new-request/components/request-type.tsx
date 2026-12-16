@@ -4,6 +4,8 @@ import type { RequestType } from '../types'
 interface RequestTypeProps {
   type: RequestType | null
   onTypeSelect: (type: RequestType) => void
+  // Enfermagem: pedido sempre para a farmacia, Almoxarifado fica cinza e sem clique.
+  almoxBloqueado?: boolean
 }
 
 // Flag central de bloqueio. Quando o sistema de farmacia estiver pronto
@@ -11,7 +13,7 @@ interface RequestTypeProps {
 // completo, RLS finalizado), troque para `false` e remova o banner.
 const PHARMACY_REQUESTS_BLOCKED = false
 
-export function RequestTypeStep({ type, onTypeSelect }: RequestTypeProps) {
+export function RequestTypeStep({ type, onTypeSelect, almoxBloqueado = false }: RequestTypeProps) {
   const handlePharmacyClick = () => {
     if (PHARMACY_REQUESTS_BLOCKED) return
     onTypeSelect('pharmacy')
@@ -113,49 +115,56 @@ export function RequestTypeStep({ type, onTypeSelect }: RequestTypeProps) {
         {/* Warehouse Card */}
         <div
           data-tour="tipo-almox"
-          className={`relative group cursor-pointer rounded-xl border-2 transition-all ${
-            type === 'warehouse'
-              ? 'border-primary-500 bg-primary-50 shadow-lg'
-              : 'border-gray-200 hover:border-primary-200 hover:bg-gray-50'
+          className={`relative group rounded-xl border-2 transition-all ${
+            almoxBloqueado
+              ? 'border-gray-200 bg-gray-100 cursor-not-allowed opacity-60'
+              : type === 'warehouse'
+                ? 'border-primary-500 bg-primary-50 shadow-lg cursor-pointer'
+                : 'border-gray-200 hover:border-primary-200 hover:bg-gray-50 cursor-pointer'
           }`}
-          onClick={() => onTypeSelect('warehouse')}
+          onClick={() => { if (!almoxBloqueado) onTypeSelect('warehouse') }}
+          aria-disabled={almoxBloqueado}
         >
           <div className="p-6">
             <div className="flex items-center gap-4">
               <div className={`p-3 rounded-lg transition-colors ${
-                type === 'warehouse' ? 'bg-primary-100' : 'bg-gray-100 group-hover:bg-primary-50'
+                almoxBloqueado ? 'bg-gray-200' : type === 'warehouse' ? 'bg-primary-100' : 'bg-gray-100 group-hover:bg-primary-50'
               }`}>
                 <Package2 className={`w-8 h-8 ${
-                  type === 'warehouse' ? 'text-primary-600' : 'text-gray-500 group-hover:text-primary-500'
+                  almoxBloqueado ? 'text-gray-400' : type === 'warehouse' ? 'text-primary-600' : 'text-gray-500 group-hover:text-primary-500'
                 }`} />
               </div>
-              <div>
-                <h3 className={`text-lg font-semibold transition-colors ${
-                  type === 'warehouse' ? 'text-primary-900' : 'text-gray-900'
-                }`}>
-                  Almoxarifado
-                </h3>
-                <p className="text-gray-500 mt-1">
-                  Solicite materiais de escritório e outros insumos
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <h3 className={`text-lg font-semibold transition-colors ${
+                    almoxBloqueado ? 'text-gray-500' : type === 'warehouse' ? 'text-primary-900' : 'text-gray-900'
+                  }`}>
+                    Almoxarifado
+                  </h3>
+                  {almoxBloqueado && (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-gray-200 text-gray-600 border border-gray-300">
+                      <Lock className="w-3 h-3" />
+                      Indisponível
+                    </span>
+                  )}
+                </div>
+                <p className={almoxBloqueado ? 'text-gray-400 mt-1' : 'text-gray-500 mt-1'}>
+                  {almoxBloqueado
+                    ? 'O pedido da enfermagem é sempre para a farmácia'
+                    : 'Solicite materiais de escritório e outros insumos'}
                 </p>
               </div>
             </div>
-            <ul className="mt-4 space-y-2 text-sm text-gray-500">
-              <li className="flex items-center">
-                <span className="w-2 h-2 rounded-full bg-primary-500 mr-2" />
-                Material de escritório
-              </li>
-              <li className="flex items-center">
-                <span className="w-2 h-2 rounded-full bg-primary-500 mr-2" />
-                Material de limpeza
-              </li>
-              <li className="flex items-center">
-                <span className="w-2 h-2 rounded-full bg-primary-500 mr-2" />
-                Equipamentos
-              </li>
+            <ul className={`mt-4 space-y-2 text-sm ${almoxBloqueado ? 'text-gray-400' : 'text-gray-500'}`}>
+              {['Material de escritório', 'Material de limpeza', 'Equipamentos'].map((t) => (
+                <li key={t} className="flex items-center">
+                  <span className={`w-2 h-2 rounded-full mr-2 ${almoxBloqueado ? 'bg-gray-300' : 'bg-primary-500'}`} />
+                  {t}
+                </li>
+              ))}
             </ul>
           </div>
-          {type === 'warehouse' && (
+          {!almoxBloqueado && type === 'warehouse' && (
             <div className="absolute -right-2 -top-2 w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center text-white">
               <ArrowRight className="w-4 h-4" />
             </div>

@@ -28,9 +28,11 @@ interface RequestDetailsProps {
   onSubmit: (data: RequestDetails) => void
   defaultValues?: Partial<RequestDetails>
   requestType?: 'warehouse' | 'pharmacy' | null
+  // Enfermagem: Setor Solicitante so os 3 postos, Setor Solicitado so as 3 satelites.
+  ehEnfermagem?: boolean
 }
 
-export function RequestDetails({ onSubmit, defaultValues, requestType }: RequestDetailsProps) {
+export function RequestDetails({ onSubmit, defaultValues, requestType, ehEnfermagem = false }: RequestDetailsProps) {
   const { user } = useAuth()
   const { activeStock, activeModule } = useModule()
   // Fluxo novo (farmacia): quando o user tem estoque ativo na farmacia,
@@ -53,6 +55,9 @@ export function RequestDetails({ onSubmit, defaultValues, requestType }: Request
   // medicamento). A farmacia que atende se escolhe no Setor Solicitado.
   const escondeFarmaciasSolicitante = requestType === 'pharmacy' && !isPharmacyFlow &&
     !PHARMACY_STOCKS.some((st) => departmentBelongsToStock(userDepartment?.name, st))
+  const restricaoEnfermagem = ehEnfermagem && requestType === 'pharmacy' && !isPharmacyFlow
+  const ehPosto = (d: Department) => d.name.trim().toLowerCase().startsWith('posto ')
+  const ehSatelite = (d: Department) => /^farm[aá]cia sat[eé]lite/i.test(d.name.trim())
 
   const { register, handleSubmit, setValue, getValues, watch, formState: { errors }, reset } = useForm<RequestDetails>({
     resolver: zodResolver(detailsSchema),
@@ -290,7 +295,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType }: Request
               className="w-full h-10 px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
             >
               <option value="">Selecione o setor solicitante...</option>
-              {allDepartments.filter(dept => !escondeFarmaciasSolicitante || !PHARMACY_STOCKS.some((st) => departmentBelongsToStock(dept.name, st))).map(dept => (
+              {allDepartments.filter(dept => restricaoEnfermagem ? ehPosto(dept) : (!escondeFarmaciasSolicitante || !PHARMACY_STOCKS.some((st) => departmentBelongsToStock(dept.name, st)))).map(dept => (
                 <option key={dept.id} value={dept.id}>
                   {dept.name}
                 </option>
@@ -467,6 +472,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType }: Request
               const farmacias = PHARMACY_STOCKS
                 .map((st) => allDepartments.find((d) => departmentBelongsToStock(d.name, st)))
                 .filter((d): d is Department => !!d && d.id !== watchedRequestingDept)
+                .filter((d) => !restricaoEnfermagem || ehSatelite(d))
               return (
                 <select
                   id="destination_department"
