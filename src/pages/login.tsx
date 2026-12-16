@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Building2, User, Lock, ArrowRight, CheckCircle2 } from 'lucide-react'
 import hospitalImg from '@/assets/hospital-hecc.jpg.jpeg'
+import { supabase } from '@/lib/supabase'
 
 export function Login() {
   const navigate = useNavigate()
@@ -39,6 +40,25 @@ export function Login() {
       return () => clearTimeout(timer)
     }
   }, [location, navigate])
+
+  // Link de acesso direto (/login#entrar=<refresh_token>): abre a sessao sem
+  // digitar login e senha. O token e de uso unico (o Supabase troca a cada uso)
+  // e vai no hash, que nao sai do navegador.
+  useEffect(() => {
+    const m = window.location.hash.match(/entrar=([^&]+)/)
+    if (!m) return
+    const refresh_token = decodeURIComponent(m[1])
+    window.history.replaceState(null, '', window.location.pathname)
+    setLoading(true)
+    void supabase.auth.refreshSession({ refresh_token }).then(({ error }) => {
+      if (error) {
+        setLoading(false)
+        setError('Este link de acesso já foi usado ou expirou. Entre com login e senha.')
+      } else {
+        window.location.replace('/')
+      }
+    })
+  }, [])
 
   // Mensagem quando o usuário foi deslogado automaticamente por sessão expirada
   useEffect(() => {
