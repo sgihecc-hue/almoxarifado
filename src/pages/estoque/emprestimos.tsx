@@ -444,7 +444,8 @@ export function EmprestimosAbertos() {
       }
     }
 
-    if (modulo === 'almoxarifado') {
+    // Almox e farmácia: o que sai dá baixa no estoque, então precisa ser do cadastro.
+    if (!soRecebe) {
       const semItem = formItems.findIndex((fi) => !fi.item_id)
       if (semItem >= 0) {
         setFormError(`Item ${semItem + 1}: escolha o produto na lista (precisa ser do cadastro para dar saída no estoque).`)
@@ -488,6 +489,8 @@ export function EmprestimosAbertos() {
           p_dados: {
             destino: destino.trim(),
             categoria,
+            // estoque de onde sai (o mesmo de onde o lote foi preenchido)
+            estoque: activeStock?.code ?? 'CAF',
             observacao: observacao.trim() || null,
             contrapartida: categoria === 'troca_validade' ? contrapartida.trim() || null : null,
             itens: soRecebe ? [] : formItems.map(linha),
