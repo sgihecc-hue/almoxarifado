@@ -55,6 +55,7 @@ export function iniciarTour(nome: NomeTour, passos: PassoTour[]) {
       },
       onDestroyed: () => {
         ativo = null
+        window.dispatchEvent(new Event('sgi-tour-fim'))
         void supabase.rpc('marcar_tour_visto', { p_tour: nome }).then(() => {}, () => {})
       },
     })

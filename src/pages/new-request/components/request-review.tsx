@@ -1,4 +1,4 @@
-import { CheckCircle2, AlertCircle } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -119,76 +119,57 @@ export function RequestReview({ type, details, items, onSubmit, onEdit, loading 
   }
 
   return (
-    <div className="space-y-8">
-      {/* Summary Header */}
-      <div className="bg-primary-50 border border-primary-100 rounded-lg p-4 flex items-start gap-3">
-        <CheckCircle2 className="w-5 h-5 text-primary-500 mt-0.5" />
-        <div>
-          <h3 className="font-medium text-primary-900">Revisão da Solicitação</h3>
-          <p className="text-sm text-primary-700 mt-1">
-            Verifique todos os detalhes da sua solicitação antes de enviar.
-          </p>
-        </div>
-      </div>
-
-      {/* Request Type */}
-      <div className="space-y-2">
-        <div className="flex justify-between items-center">
-          <h3 className="font-medium text-gray-900">Tipo de Solicitação</h3>
-          <Button variant="ghost" size="sm" onClick={() => onEdit(0)}>
-            Editar
-          </Button>
-        </div>
-        <div className="bg-white border rounded-lg p-4">
-          <span className="font-medium">
-            {type === 'pharmacy' ? 'Farmácia' : 'Almoxarifado'}
-          </span>
-        </div>
-      </div>
-
-      {/* Request Details */}
-      <div className="space-y-2" data-tour="revisao-detalhes">
+    <div className="space-y-3">
+      {/* Tipo + Detalhes num cartao so (tela cabe sem rolar) */}
+      <div className="space-y-1" data-tour="revisao-detalhes">
         <div className="flex justify-between items-center">
           <h3 className="font-medium text-gray-900">Detalhes da Solicitação</h3>
-          <Button variant="ghost" size="sm" onClick={() => onEdit(1)}>
-            Editar
-          </Button>
+          <div className="flex gap-1">
+            <Button variant="ghost" size="sm" className="h-7" onClick={() => onEdit(0)}>
+              Editar tipo
+            </Button>
+            <Button variant="ghost" size="sm" className="h-7" onClick={() => onEdit(1)}>
+              Editar detalhes
+            </Button>
+          </div>
         </div>
-        <div className="bg-white border rounded-lg p-4 space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-sm text-gray-500">Data e Hora da Solicitação</p>
-              <p className="font-medium">
-                {format(new Date(), "dd 'de' MMMM 'de' yyyy, HH:mm", { locale: ptBR })}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Setor do Usuário</p>
-              <p className="font-medium">{departmentName || 'Carregando...'}</p>
-            </div>
+        <div className="bg-white border rounded-lg px-4 py-3 grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-2">
+          <div>
+            <p className="text-xs text-gray-500">Tipo</p>
+            <p className="font-medium">{type === 'pharmacy' ? 'Farmácia' : 'Almoxarifado'}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500">Data e Hora</p>
+            <p className="font-medium">
+              {format(new Date(), "dd/MM/yyyy, HH:mm", { locale: ptBR })}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500">Setor do Usuário</p>
+            <p className="font-medium">{departmentName || 'Carregando...'}</p>
           </div>
           {requestingDepartmentName && (
             <div>
-              <p className="text-sm text-gray-500">Setor Solicitante (entrega)</p>
+              <p className="text-xs text-gray-500">Setor Solicitante (entrega)</p>
               <p className="font-medium">{requestingDepartmentName}</p>
             </div>
           )}
           {destinationDepartmentName && (
             <div>
-              <p className="text-sm text-gray-500">Setor Solicitado (fornecedor)</p>
+              <p className="text-xs text-gray-500">Setor Solicitado (fornecedor)</p>
               <p className="font-medium">{destinationDepartmentName}</p>
             </div>
           )}
           <div>
-            <p className="text-sm text-gray-500">Prioridade</p>
-            <span className={`inline-block px-2 py-1 text-sm font-medium rounded-full border ${getPriorityColor(details.priority)}`}>
+            <p className="text-xs text-gray-500">Prioridade</p>
+            <span className={`inline-block px-2 py-0.5 text-sm font-medium rounded-full border ${getPriorityColor(details.priority)}`}>
               {details.priority === 'high' ? 'Alta' : details.priority === 'medium' ? 'Média' : 'Baixa'}
             </span>
           </div>
           {details.justification_option && (
             <div>
-              <p className="text-sm text-gray-500">Justificativa</p>
-              <p className="mt-1 font-medium">
+              <p className="text-xs text-gray-500">Justificativa</p>
+              <p className="font-medium">
                 {justificationOptions[details.justification_option as keyof typeof justificationOptions] || details.justification_option}
               </p>
             </div>
@@ -197,14 +178,14 @@ export function RequestReview({ type, details, items, onSubmit, onEdit, loading 
       </div>
 
       {/* Selected Items */}
-      <div className="space-y-2">
+      <div className="space-y-1">
         <div className="flex justify-between items-center">
-          <h3 className="font-medium text-gray-900">Itens Selecionados</h3>
-          <Button variant="ghost" size="sm" onClick={() => onEdit(2)}>
+          <h3 className="font-medium text-gray-900">Itens Selecionados ({items?.length ?? 0})</h3>
+          <Button variant="ghost" size="sm" className="h-7" onClick={() => onEdit(2)}>
             Editar
           </Button>
         </div>
-        <div className="bg-white border rounded-lg divide-y">
+        <div className="bg-white border rounded-lg divide-y max-h-[clamp(120px,calc(100vh-560px),360px)] overflow-y-auto">
           {/* Verificar se há itens para exibir */}
           {!items || items.length === 0 ? (
             <div className="p-8 text-center">
@@ -263,7 +244,7 @@ export function RequestReview({ type, details, items, onSubmit, onEdit, loading 
               }
 
               return (
-                <div key={item.id} className="p-4 hover:bg-gray-50 transition-colors">
+                <div key={item.id} className="px-4 py-2 hover:bg-gray-50 transition-colors">
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
                       <p className="font-medium text-gray-900">{item.name}</p>
@@ -278,10 +259,9 @@ export function RequestReview({ type, details, items, onSubmit, onEdit, loading 
                       )}
                     </div>
                     <div className="text-right ml-4">
-                      <p className="font-semibold text-lg text-primary-600">
+                      <p className="font-semibold text-primary-600">
                         {selectedItem.quantity} {item.unit}
                       </p>
-                      <p className="text-sm text-gray-500">Quantidade</p>
                     </div>
                   </div>
                 </div>
@@ -292,15 +272,11 @@ export function RequestReview({ type, details, items, onSubmit, onEdit, loading 
       </div>
 
       {/* Warning */}
-      <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 flex items-start gap-3">
-        <AlertCircle className="w-5 h-5 text-yellow-500 mt-0.5" />
-        <div>
-          <h3 className="font-medium text-yellow-900">Importante</h3>
-          <p className="text-sm text-yellow-700 mt-1">
-            Após o envio, sua solicitação será analisada pela equipe responsável.
-            Você receberá notificações sobre o status do seu pedido.
-          </p>
-        </div>
+      <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2 flex items-center gap-2">
+        <AlertCircle className="w-4 h-4 text-yellow-500 flex-shrink-0" />
+        <p className="text-sm text-yellow-800">
+          Após o envio, sua solicitação será analisada pela equipe responsável e você recebe notificações sobre o status.
+        </p>
       </div>
 
       {/* Submit Button */}

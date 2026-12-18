@@ -208,8 +208,8 @@ export function RequestDetails({ onSubmit, defaultValues, requestType, ehEnferma
   }
 
   return (
-    <div className="space-y-6">
-      <form id="requestDetailsForm" onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <div className="space-y-4">
+      <form id="requestDetailsForm" onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
         {/* Request Date */}
         <div className="space-y-2">
           <Label htmlFor="requestDate">Data da Solicitação</Label>
@@ -233,7 +233,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType, ehEnferma
           />
 
           {userDepartment ? (
-            <div className="p-4 bg-primary-50 rounded-lg border border-primary-200">
+            <div className="px-3 py-2 bg-primary-50 rounded-lg border border-primary-200">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium text-primary-900">{userDepartment.name}</p>
@@ -279,7 +279,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType, ehEnferma
               return (
                 <>
                   <input type="hidden" {...register('requesting_department')} />
-                  <div className="p-4 bg-primary-50 rounded-lg border border-primary-200">
+                  <div className="px-3 py-2 bg-primary-50 rounded-lg border border-primary-200">
                     <div className="flex items-center justify-between">
                       <p className="font-medium text-primary-900">{dept?.name ?? activeStock?.name}</p>
                       <span className="px-2 py-1 text-xs font-medium rounded-full bg-primary-100 text-primary-600">Seu Estoque</span>
@@ -340,7 +340,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType, ehEnferma
                 return (
                   <>
                     <input type="hidden" {...register('destination_department')} />
-                    <div className="p-4 bg-primary-50 rounded-lg border border-primary-200">
+                    <div className="px-3 py-2 bg-primary-50 rounded-lg border border-primary-200">
                       <div className="flex items-center justify-between">
                         <p className="font-medium text-primary-900">{warehouseDepartment.name}</p>
                         <span className="px-2 py-1 text-xs font-medium rounded-full bg-primary-100 text-primary-600">Fixo</span>
@@ -415,7 +415,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType, ehEnferma
               return (
                 <>
                   <input type="hidden" {...register('destination_department')} />
-                  <div className="p-4 bg-primary-50 rounded-lg border border-primary-200">
+                  <div className="px-3 py-2 bg-primary-50 rounded-lg border border-primary-200">
                     <div className="flex items-center justify-between">
                       <p className="font-medium text-primary-900">{(destinoMaterial(watchedRequestingDept) ?? warehouseDepartment).name}</p>
                       <span className="px-2 py-1 text-xs font-medium rounded-full bg-primary-100 text-primary-600">Fixo</span>
@@ -429,7 +429,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType, ehEnferma
               return (
                 <>
                   <input type="hidden" {...register('destination_department')} />
-                  <div className="p-4 bg-primary-50 rounded-lg border border-primary-200">
+                  <div className="px-3 py-2 bg-primary-50 rounded-lg border border-primary-200">
                     <div className="flex items-center justify-between">
                       <p className="font-medium text-primary-900">{lockedDestination.name}</p>
                       <span className="px-2 py-1 text-xs font-medium rounded-full bg-primary-100 text-primary-600">Fixo</span>
@@ -506,7 +506,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType, ehEnferma
         </div>
 
         {/* Priority Selection */}
-        <div className="space-y-2" data-tour="prioridade">
+        <div className="space-y-2 md:col-span-2" data-tour="prioridade">
           <Label>Prioridade</Label>
           <div className="grid grid-cols-3 gap-4">
             <div className="relative">
@@ -519,7 +519,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType, ehEnferma
               />
               <label
                 htmlFor="priority-low"
-                className="flex items-center justify-center p-3 border-2 rounded-lg cursor-pointer transition-all peer-checked:border-green-500 peer-checked:bg-green-50 hover:bg-gray-50"
+                className="flex items-center justify-center p-2 border-2 rounded-lg cursor-pointer transition-all peer-checked:border-green-500 peer-checked:bg-green-50 hover:bg-gray-50"
               >
                 <span className="font-medium text-sm">Baixa</span>
               </label>
@@ -534,7 +534,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType, ehEnferma
               />
               <label
                 htmlFor="priority-medium"
-                className="flex items-center justify-center p-3 border-2 rounded-lg cursor-pointer transition-all peer-checked:border-yellow-500 peer-checked:bg-yellow-50 hover:bg-gray-50"
+                className="flex items-center justify-center p-2 border-2 rounded-lg cursor-pointer transition-all peer-checked:border-yellow-500 peer-checked:bg-yellow-50 hover:bg-gray-50"
               >
                 <span className="font-medium text-sm">Média</span>
               </label>
@@ -549,7 +549,7 @@ export function RequestDetails({ onSubmit, defaultValues, requestType, ehEnferma
               />
               <label
                 htmlFor="priority-high"
-                className="flex items-center justify-center p-3 border-2 rounded-lg cursor-pointer transition-all peer-checked:border-red-500 peer-checked:bg-red-50 hover:bg-gray-50"
+                className="flex items-center justify-center p-2 border-2 rounded-lg cursor-pointer transition-all peer-checked:border-red-500 peer-checked:bg-red-50 hover:bg-gray-50"
               >
                 <span className="font-medium text-sm">Alta</span>
               </label>

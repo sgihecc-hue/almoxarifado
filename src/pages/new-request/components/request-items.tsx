@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Search, Plus, Minus, Loader2, Bed } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -67,6 +67,14 @@ interface RequestItemsProps {
 
 
 export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, defaultValues = [] }: RequestItemsProps) {
+  const buscaRef = useRef<HTMLInputElement>(null)
+  // Campo de busca ja com o cursor piscando; volta pra ele quando o guia fecha.
+  useEffect(() => {
+    const focar = () => setTimeout(() => buscaRef.current?.focus(), 50)
+    focar()
+    window.addEventListener('sgi-tour-fim', focar)
+    return () => window.removeEventListener('sgi-tour-fim', focar)
+  }, [])
   const { user } = useAuth()
   // Satelite Terreo so trabalha com material medico (Rafaela 04/11): pedido de
   // farmacia feito de la nao lista medicamento, que e so do Sat 1 e Sat 2.
@@ -294,8 +302,9 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
     )
   }
 
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* Search Items */}
       <div className="space-y-2" data-tour="busca-itens">
         <Label>Buscar Itens</Label>
@@ -305,7 +314,9 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
             placeholder="Digite o nome ou código do item..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-9"
+            ref={buscaRef}
+            autoFocus
+            className="pl-9 bg-white"
           />
         </div>
       </div>
@@ -313,14 +324,14 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
       {/* Available Items */}
       <div className="space-y-2">
         <Label>Itens Disponíveis</Label>
-        <div className="border rounded-lg divide-y max-h-[300px] overflow-y-auto">
+        <div className="border rounded-lg divide-y max-h-[clamp(120px,calc(100vh-640px),320px)] overflow-y-auto">
           {filteredItems.map(item => {
             const stock = (item as any).current_stock || 0
             const isOutOfStock = stock <= 0
             // Para solicitantes, esconde estoque e libera o botão (eles podem pedir mesmo se zerado)
             const dimRow = canSeeStock && isOutOfStock
             return (
-              <div key={item.id} className={`p-4 flex items-center justify-between ${dimRow ? 'bg-red-50/50 opacity-60' : 'hover:bg-gray-50'}`}>
+              <div key={item.id} className={`px-3 py-2 flex items-center justify-between ${dimRow ? 'bg-red-50/50 opacity-60' : 'hover:bg-gray-50'}`}>
                 <div>
                   <p className={`font-medium ${dimRow ? 'text-gray-400' : ''}`}>{item.name}</p>
                   <p className="text-sm text-gray-500">
@@ -365,7 +376,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
             const rowKey = selectedItem._uid || item.id
 
             return (
-              <div key={rowKey} className="p-4 flex items-center justify-between hover:bg-emerald-100/50 transition-colors">
+              <div key={rowKey} className="px-3 py-2 flex items-center justify-between hover:bg-emerald-100/50 transition-colors">
                 <div>
                   <p className="font-medium">{item.name}</p>
                   <p className="text-sm text-gray-500">
@@ -472,7 +483,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
             )
           })}
           {selectedItems.length === 0 && (
-            <div className="p-8 text-center text-gray-500">
+            <div className="p-4 text-center text-gray-500">
               Nenhum item selecionado
             </div>
           )}

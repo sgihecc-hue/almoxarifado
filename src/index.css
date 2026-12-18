@@ -200,4 +200,4 @@
 .driver-popover.sgi-tour .driver-popover-title { font-size: 17px; font-weight: 700; }
 .driver-popover.sgi-tour .driver-popover-description { line-height: 1.45; }
 .driver-popover.sgi-tour .driver-popover-next-btn { background: #2563eb; color: #fff; text-shadow: none; border-color: #2563eb; }
-.driver-popover.sgi-tour .sgi-tour-pular { margin-right: auto; background: none; border: none; color: #6b7280; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px 0; }
+.driver-popover.sgi-tour .sgi-tour-pular { margin: 0 12px 0 14px; white-space: nowrap; background: none; border: none; color: #6b7280; font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px 0; }

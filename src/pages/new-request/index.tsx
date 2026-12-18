@@ -372,7 +372,7 @@ export function NewRequest() {
   }, [tourDaEtapa, pendingDraft, draftDismissed])
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
+    <div className="max-w-5xl mx-auto space-y-4">
       {/* Aviso do Inventário Rotativo do Almoxarifado — só p/ pedido de almox */}
       <InventoryNoticeAlmox active={requestType === 'warehouse'} />
       {/* Modo Inventario aberto: o banco recusa pedido novo do almox */}
@@ -384,24 +384,22 @@ export function NewRequest() {
 
       {/* Pending Draft Banner - aguarda decisao do usuario */}
       {pendingDraft && draftSavedAt && !draftDismissed && (
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg space-y-3">
-          <div className="flex items-start gap-3">
-            <Cloud className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="font-medium text-blue-900">Você tem um rascunho não enviado</p>
-              <p className="text-sm text-blue-700 mt-1">
-                Salvo {pendingDraft.source === 'cloud' ? 'na nuvem' : 'no navegador'} em{' '}
+        <div className="px-4 py-2.5 bg-blue-50 border border-blue-200 rounded-lg flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex items-center gap-2 flex-1 min-w-[260px]">
+            <Cloud className="w-5 h-5 text-blue-600 flex-shrink-0" />
+            <p className="text-sm text-blue-900">
+              <span className="font-medium">Você tem um rascunho não enviado</span>
+              <span className="text-blue-700">
+                {' '}· salvo {pendingDraft.source === 'cloud' ? 'na nuvem' : 'no navegador'} em{' '}
                 <strong>{draftSavedAt.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong>
-              </p>
-              {pendingDraft.requestType && (
-                <p className="text-xs text-blue-600 mt-1">
-                  Tipo: <strong>{pendingDraft.requestType === 'pharmacy' ? 'Farmácia' : 'Almoxarifado'}</strong>
-                  {pendingDraft.items?.length ? ` · ${pendingDraft.items.length} item(s) adicionado(s)` : ''}
-                </p>
-              )}
-            </div>
+                {pendingDraft.requestType && (
+                  <> · {pendingDraft.requestType === 'pharmacy' ? 'Farmácia' : 'Almoxarifado'}
+                  {pendingDraft.items?.length ? ` · ${pendingDraft.items.length} item(s)` : ''}</>
+                )}
+              </span>
+            </p>
           </div>
-          <div className="flex gap-2 ml-8">
+          <div className="flex gap-2">
             <Button
               size="sm"
               onClick={continueDraft}
@@ -493,17 +491,19 @@ export function NewRequest() {
 
       {/* Header */}
       <div>
-        <Button
-          variant="ghost"
-          className="mb-6 text-primary-600 hover:text-primary-700"
-          onClick={() => navigate('/requests')}
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Voltar para Solicitações
-        </Button>
-
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold text-gray-900">Nova Solicitação</h1>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              title="Voltar para Solicitações"
+              className="h-8 w-8 p-0 text-primary-600 hover:text-primary-700"
+              onClick={() => navigate('/requests')}
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <h1 className="text-2xl font-bold text-gray-900">Nova Solicitação</h1>
+          </div>
           <Button
             variant="outline"
             size="sm"
@@ -514,9 +514,6 @@ export function NewRequest() {
             Guia passo a passo
           </Button>
         </div>
-        <p className="mt-2 text-gray-500">
-          Siga os passos abaixo para criar uma nova solicitação de materiais ou medicamentos.
-        </p>
       </div>
 
       {/* Recent Requests from Department */}
@@ -599,7 +596,7 @@ export function NewRequest() {
 
       {/* Progress Steps */}
       <div className="relative">
-        <div className="absolute top-5 left-1 right-1 h-0.5 bg-gray-200">
+        <div className="absolute top-4 left-1 right-1 h-0.5 bg-gray-200">
           <div 
             className="h-full bg-primary-500 transition-all duration-300"
             style={{ width: `${(currentStep / (steps.length - 1)) * 100}%` }}
@@ -619,8 +616,8 @@ export function NewRequest() {
                 index <= currentStep ? 'text-primary-600' : 'text-gray-400'
               }`}
             >
-              <div className="flex items-center justify-center mb-2">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors ${
+              <div className="flex items-center justify-center mb-1">
+                <div className={`w-8 h-8 text-sm rounded-full flex items-center justify-center border-2 transition-colors ${
                   index <= currentStep 
                     ? 'border-primary-500 bg-primary-50' 
                     : 'border-gray-200 bg-white'
@@ -629,7 +626,6 @@ export function NewRequest() {
                 </div>
               </div>
               <h3 className="text-sm font-medium">{step.title}</h3>
-              <p className="text-xs mt-1">{step.description}</p>
             </button>
           ))}
         </div>
@@ -646,9 +642,9 @@ export function NewRequest() {
       )}
 
       {/* Content */}
-      <div className="mt-12">
+      <div className="mt-2">
         {currentStep === 0 && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             <RequestTypeStep
               type={requestType}
               onTypeSelect={setRequestType}
@@ -669,7 +665,7 @@ export function NewRequest() {
         )}
 
         {currentStep === 1 && requestType && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             <RequestDetails
               onSubmit={(data) => {
                 setDetails(data)
@@ -693,7 +689,7 @@ export function NewRequest() {
         )}
 
         {currentStep === 2 && requestType && details && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             <RequestItems
               key={`${tipoEfetivo ?? ''}-${pedidoAoTerreo ? 'satt' : ''}`}
               type={tipoEfetivo!}
@@ -734,7 +730,7 @@ export function NewRequest() {
         )}
 
         {currentStep === 3 && requestType && details && items.length > 0 && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             <RequestReview
               type={tipoEfetivo!}
               details={details}
