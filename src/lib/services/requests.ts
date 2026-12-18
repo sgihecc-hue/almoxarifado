@@ -72,6 +72,7 @@ export interface Request {
   requester?: {
     full_name: string
     department: string
+    funcao?: string | null
   }
   request_items: Array<{
     id: string
@@ -178,7 +179,8 @@ class RequestService {
         .select(`
           *,
           requester:users!requests_requester_id_fkey(
-            full_name
+            full_name,
+            funcao
           ),
           department:departments!requests_department_id_fkey(
             id,
@@ -262,7 +264,8 @@ class RequestService {
               ...request,
               requester: {
                 full_name: sanitizeInput(request.requester?.full_name || 'Usuário Desconhecido'),
-                department: sanitizeInput(request.department?.name || 'Departamento Desconhecido')
+                department: sanitizeInput(request.department?.name || 'Departamento Desconhecido'),
+                funcao: request.requester?.funcao ? sanitizeInput(request.requester.funcao) : null
               },
               department: sanitizeInput(request.department?.name || 'Departamento Desconhecido'),
               destination_department: request.destination_dept?.name ? sanitizeInput(request.destination_dept.name) : undefined,
@@ -403,7 +406,8 @@ class RequestService {
         .select(`
           *,
           requester:users!requests_requester_id_fkey(
-            full_name
+            full_name,
+            funcao
           ),
           department:departments!requests_department_id_fkey(
             id,
@@ -476,7 +480,8 @@ class RequestService {
         ...request,
         requester: {
           full_name: sanitizeInput(request.requester?.full_name || 'Unknown'),
-          department: sanitizeInput(request.department?.name || 'Unknown')
+          department: sanitizeInput(request.department?.name || 'Unknown'),
+          funcao: request.requester?.funcao ? sanitizeInput(request.requester.funcao) : null
         },
         department: sanitizeInput(request.department?.name || 'Unknown'),
         destination_department: request.destination_dept?.name ? sanitizeInput(request.destination_dept.name) : undefined,

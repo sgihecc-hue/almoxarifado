@@ -892,7 +892,7 @@ export function RequestDetails() {
     const reqNumber = request.request_number ? '#' + request.request_number : request.id.substring(0, 8)
     const createdDate = new Date(request.created_at).toLocaleString('pt-BR')
     const deptName = (request as any).department?.name || request.department || '-'
-    const requesterName = (request as any).requester?.full_name || '-'
+    const requesterName = ((request as any).requester?.full_name || '-') + ((request as any).requester?.funcao ? ' (' + (request as any).requester.funcao + ')' : '')
 
     const html = `
 <!DOCTYPE html>
@@ -1227,6 +1227,9 @@ export function RequestDetails() {
               <div>
                 <p className="text-sm text-gray-500 print:text-xs">Solicitante</p>
                 <p className="font-medium print:text-sm">{request.requester?.full_name}</p>
+                {request.requester?.funcao && (
+                  <p className="text-xs text-gray-500">{request.requester.funcao}</p>
+                )}
               </div>
               <div>
                 <p className="text-sm text-gray-500 print:text-xs">Tipo</p>
