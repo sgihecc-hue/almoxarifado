@@ -19,6 +19,7 @@ import {
   Search,
   Trash2,
   Pencil,
+  Undo2,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/auth'
 import { useModule } from '@/contexts/module'
@@ -66,6 +67,8 @@ interface Loan {
   observacao: string | null
   contrapartida?: string | null
   entrada_rodada?: string | null
+  devolucao_rodada?: string | null
+  devolvido_em?: string | null
   created_by: string | null
   created_at: string
   loan_items: LoanItem[]
@@ -198,7 +201,7 @@ export function EmprestimosAbertos() {
       const { data, error: err } = await supabase
         .from('loans')
         .select(
-          `id, loan_number, destino, categoria, status, observacao, contrapartida, created_by, created_at, modulo, saida_id, entrada_rodada,
+          `id, loan_number, destino, categoria, status, observacao, contrapartida, created_by, created_at, modulo, saida_id, entrada_rodada, devolucao_rodada, devolvido_em,
            loan_items ( id, loan_id, direcao, item_id, item_nome, batch_number, expiry_date, quantity, valor_unit, valor_total )`
         )
         .eq('modulo', modulo)
@@ -506,7 +509,7 @@ export function EmprestimosAbertos() {
         if (!editando) {
           const { data: novo } = await supabase
             .from('loans')
-            .select(`id, loan_number, destino, categoria, status, observacao, contrapartida, created_by, created_at, modulo, saida_id, entrada_rodada,
+            .select(`id, loan_number, destino, categoria, status, observacao, contrapartida, created_by, created_at, modulo, saida_id, entrada_rodada, devolucao_rodada, devolvido_em,
                      loan_items ( id, loan_id, direcao, item_id, item_nome, batch_number, expiry_date, quantity, valor_unit, valor_total )`)
             .eq('id', loanId)
             .maybeSingle()
@@ -594,6 +597,66 @@ export function EmprestimosAbertos() {
       salvandoRef.current = false
       setSaving(false)
     }
+  }
+
+  // ---------- Devolução de empréstimo (farmácia, 22/12/2026) ----------
+  // Um passo só: o que voltou entra na CAF (Pagamento de empréstimo) e o
+  // registro fica Encerrado. Rebeca perguntou como registrar o nº 62.
+  type DevLinha = { item_id: string | null; item_nome: string; quantity: number; batch_number: string; expiry_date: string; unit_price: number | null }
+  const [devLoan, setDevLoan] = useState<Loan | null>(null)
+  const [devLinhas, setDevLinhas] = useState<DevLinha[]>([])
+  const [devErro, setDevErro] = useState('')
+  const [devAviso, setDevAviso] = useState('')
+  const [devSalvando, setDevSalvando] = useState(false)
+
+  const abrirDevolucao = async (loan: Loan) => {
+    const enviados = (loan.loan_items ?? []).filter((li) => li.direcao !== 'recebendo')
+    setDevLinhas(enviados.map((li) => ({
+      item_id: li.item_id, item_nome: li.item_nome, quantity: li.quantity,
+      batch_number: '', expiry_date: '', unit_price: li.valor_unit,
+    })))
+    setDevErro('')
+    setDevAviso('')
+    setDevLoan(loan)
+    // Já deram entrada pela Nova Entrada? Evita entrar em dobro.
+    const ids = enviados.map((li) => li.item_id).filter(Boolean) as string[]
+    if (ids.length) {
+      const { data } = await supabase
+        .from('stock_entries')
+        .select('item_id, quantity, created_at, supplier_name')
+        .in('item_id', ids)
+        .eq('acquisition_type', 'Pagamento de empréstimo')
+        .is('anulada_em', null)
+        .gte('created_at', loan.created_at)
+      if (data && data.length) {
+        const nomes = data.map((e: any) => {
+          const n = enviados.find((li) => li.item_id === e.item_id)?.item_nome ?? 'item'
+          return `${n}: ${e.quantity} em ${new Date(e.created_at).toLocaleDateString('pt-BR')}${e.supplier_name ? ` (${e.supplier_name})` : ''}`
+        })
+        setDevAviso(`Já tem entrada de Pagamento de empréstimo depois deste registro: ${nomes.join('; ')}. Se for esta devolução, não registre de novo: use só "Encerrar (retorno recebido)".`)
+      }
+    }
+  }
+
+  const salvarDevolucao = async () => {
+    if (!devLoan) return
+    const linhas = devLinhas.filter((l) => l.quantity > 0)
+    if (!linhas.length) { setDevErro('Informe a quantidade que voltou.'); return }
+    const falta = linhas.find((l) => !l.item_id || !l.batch_number.trim() || !l.expiry_date)
+    if (falta) { setDevErro(`"${falta.item_nome}": informe lote e validade.`); return }
+    setDevSalvando(true)
+    setDevErro('')
+    const { error: err } = await supabase.rpc('emprestimo_farmacia_devolucao', {
+      p_loan_id: devLoan.id,
+      p_itens: linhas.map((l) => ({
+        item_id: l.item_id, quantity: l.quantity, batch_number: l.batch_number.trim(),
+        expiry_date: l.expiry_date, unit_price: l.unit_price,
+      })),
+    })
+    setDevSalvando(false)
+    if (err) { setDevErro(getErrorMessage(err)); return }
+    setDevLoan(null)
+    await loadLoans()
   }
 
   // ---------- Impressao ----------
@@ -807,6 +870,7 @@ Motivo do estorno:`)
                 catBadge={catBadge}
                 onPrint={handlePrint}
                 onEncerrar={encerrar}
+                onDevolucao={loan.modulo === 'farmacia' && loan.categoria === 'emprestimo' && loan.status === 'pending' ? abrirDevolucao : undefined}
                 onEstornar={podeEstornar && loan.modulo === 'almoxarifado' && loan.status !== 'cancelled' ? estornar : undefined}
                 onEditar={loan.modulo === 'farmacia' && loan.status !== 'cancelled' ? abrirEdicao : undefined}
                 onExcluir={podeEstornar && loan.modulo === 'farmacia' ? excluir : undefined}
@@ -815,6 +879,85 @@ Motivo do estorno:`)
           )}
         </div>
       </div>
+
+      {/* Modal Registrar devolução */}
+      {devLoan && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto py-8 px-4 no-print"
+          style={{ background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)' }}
+        >
+          <div
+            className="w-full max-w-3xl rounded-2xl p-6 space-y-4"
+            style={{
+              background: mode === 'dark' ? 'rgba(10,18,26,0.97)' : 'rgba(255,255,255,0.98)',
+              border: `1px solid ${mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}`,
+            }}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold" style={{ color: txt }}>
+                Registrar devolução · nº {devLoan.loan_number}
+              </h2>
+              <button onClick={() => setDevLoan(null)} style={{ color: txtMut, cursor: 'pointer' }}>
+                <X size={20} />
+              </button>
+            </div>
+            <p className="text-sm" style={{ color: txtSec }}>
+              {devLoan.destino} devolveu. Informe o que chegou: entra no estoque da CAF como Pagamento de empréstimo e o registro fica Encerrado.
+            </p>
+            {devAviso && (
+              <div className="p-3 rounded-xl bg-amber-100 border border-amber-200 text-amber-900 text-sm flex items-start gap-2">
+                <AlertCircle size={15} className="mt-0.5 shrink-0" /> {devAviso}
+              </div>
+            )}
+            {devErro && (
+              <div className="p-3 rounded-xl bg-red-100 border border-red-200 text-red-800 text-sm flex items-center gap-2">
+                <AlertCircle size={15} /> {devErro}
+              </div>
+            )}
+            <div className="space-y-3">
+              {devLinhas.map((l, i) => (
+                <div key={i} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
+                  <div className="md:col-span-5">
+                    <label style={labelStyle}>Medicamento</label>
+                    <div style={{ ...inputStyle, opacity: 0.85 }}>{l.item_nome}</div>
+                    {!l.item_id && <span className="text-xs text-red-600">Item sem cadastro: dê entrada pela Nova Entrada.</span>}
+                  </div>
+                  <div className="md:col-span-2">
+                    <label style={labelStyle}>Quantidade</label>
+                    <input
+                      style={inputStyle} type="number" min={0} value={l.quantity}
+                      onChange={(e) => setDevLinhas((p) => p.map((x, j) => j === i ? { ...x, quantity: Math.max(0, Math.floor(Number(e.target.value) || 0)) } : x))}
+                    />
+                  </div>
+                  <div className="md:col-span-3">
+                    <label style={labelStyle}>Lote *</label>
+                    <input
+                      style={inputStyle} value={l.batch_number}
+                      onChange={(e) => setDevLinhas((p) => p.map((x, j) => j === i ? { ...x, batch_number: e.target.value } : x))}
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label style={labelStyle}>Validade *</label>
+                    <input
+                      style={inputStyle} type="date" value={l.expiry_date}
+                      onChange={(e) => setDevLinhas((p) => p.map((x, j) => j === i ? { ...x, expiry_date: e.target.value } : x))}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs" style={{ color: txtMut }}>
+              Se voltou menos, ajuste a quantidade. Item que não voltou: deixe 0.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setDevLoan(null)} disabled={devSalvando}>Cancelar</Button>
+              <Button onClick={salvarDevolucao} disabled={devSalvando}>
+                {devSalvando ? <Loader2 size={15} className="animate-spin" /> : 'Registrar devolução'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal Novo Emprestimo */}
       {showModal && (
@@ -1059,6 +1202,7 @@ interface LoanCardProps {
   catBadge: (c: LoanCategory) => React.ReactNode
   onPrint: (loan: Loan) => void
   onEncerrar: (loan: Loan) => void
+  onDevolucao?: (loan: Loan) => void
   onEstornar?: (loan: Loan) => void
   onEditar?: (loan: Loan) => void
   onExcluir?: (loan: Loan) => void
@@ -1074,6 +1218,7 @@ function LoanCard({
   catBadge,
   onPrint,
   onEncerrar,
+  onDevolucao,
   onEstornar,
   onEditar,
   onExcluir,
@@ -1126,6 +1271,11 @@ function LoanCard({
               </>
             )}
           </p>
+          {loan.devolvido_em && (
+            <p className="text-xs mt-0.5" style={{ color: '#10b981' }}>
+              Devolução registrada em {new Date(loan.devolvido_em).toLocaleDateString('pt-BR')} (entrou na CAF)
+            </p>
+          )}
           {loan.observacao && (
             <p
               className="text-xs mt-0.5 italic"
@@ -1167,6 +1317,19 @@ function LoanCard({
           >
             <Printer size={13} /> PDF
           </button>
+          {onDevolucao && (
+            <button
+              onClick={() => onDevolucao(loan)}
+              title="O que voltou entra na CAF (Pagamento de empréstimo) e o registro fica Encerrado"
+              style={{
+                display: 'flex', alignItems: 'center', gap: 4,
+                fontSize: 12, color: '#0ea5e9', cursor: 'pointer', padding: '4px 10px', borderRadius: 6,
+                border: '1px solid #0ea5e933', background: '#0ea5e911',
+              }}
+            >
+              <Undo2 size={13} /> Registrar devolução
+            </button>
+          )}
           {loan.status === 'pending' && (
             <button
               onClick={() => onEncerrar(loan)}
