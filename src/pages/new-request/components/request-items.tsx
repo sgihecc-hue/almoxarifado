@@ -40,6 +40,8 @@ const itemSchema = z.object({
   nurse_name: z.string().optional(),
   // pedido repetido p/ o mesmo paciente em menos de 5 dias (Rafa 22/12)
   repeticao: z.string().optional(),
+  // registro do paciente (prontuario) vindo da lista de internados da Regulacao
+  patient_registro: z.string().optional(),
   // Cânulas Blue Line (09/10/2026, pedido da Rafaela): médico e fisioterapeuta
   doctor_name: z.string().optional(),
   physio_name: z.string().optional(),
@@ -128,6 +130,35 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
   const [recentesDoNome, setRecentesDoNome] = useState('')
   const [motivoRepeticao, setMotivoRepeticao] = useState('')
   const [checandoRecente, setChecandoRecente] = useState(false)
+  // Lista de internados (Regulacao, ultima passagem do NIR): escolher o paciente
+  // em vez de digitar. Registro = prontuario; e por ele que a trava confere.
+  type Internado = { registro: string; nome: string; posto: string | null; leito_label: string | null; isolamento: boolean }
+  const [internados, setInternados] = useState<Internado[] | null>(null)
+  const [buscaPaciente, setBuscaPaciente] = useState('')
+  const [registro, setRegistro] = useState('')
+  const [digitarManual, setDigitarManual] = useState(false)
+  const normBusca = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+  const sugestoes = (() => {
+    if (!internados || registro) return []
+    const q = normBusca(buscaPaciente)
+    if (q.length < 2) return []
+    return internados.filter((p) =>
+      normBusca(p.nome).includes(q) || (p.leito_label ?? '').toLowerCase() === q.replace(/\s+/g, '') || p.registro.startsWith(q)
+    ).slice(0, 8)
+  })()
+  const escolherInternado = (p: Internado) => {
+    setRegistro(p.registro)
+    setPatientName(p.nome)
+    setPatientBed(p.leito_label ?? '')
+    setPatientWard(p.posto ?? '')
+    setBuscaPaciente('')
+    setRecentes(null); setRecentesDoNome(''); setMotivoRepeticao('')
+    if (patientError) setPatientError(null)
+  }
+  const limparPaciente = () => {
+    setRegistro(''); setPatientName(''); setPatientBed(''); setPatientWard('')
+    setRecentes(null); setRecentesDoNome(''); setMotivoRepeticao('')
+  }
 
 
   // Cache de medication_class por item_id
@@ -205,7 +236,17 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
       setDoctorName('')
       setPhysioName('')
       setPatientError(null)
+      setRegistro('')
+      setBuscaPaciente('')
+      setDigitarManual(false)
+      setRecentes(null); setRecentesDoNome(''); setMotivoRepeticao('')
       setShowPatientModal(true)
+      if (!internados) {
+        supabase.from('pacientes_internados_regulacao')
+          .select('registro, nome, posto, leito_label, isolamento')
+          .eq('ativo', true).order('nome')
+          .then(({ data }) => setInternados((data as Internado[] | null) ?? []), () => setInternados([]))
+      }
       return
     }
 
@@ -227,9 +268,9 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
     if (!pendingItem || !pacienteCompleto) return
 
     // Regra: um item individual por paciente — não permite mesmo paciente duas vezes
-    const normalizedName = patientName.trim().toLowerCase()
+    const normalizedName = (registro ? 'reg:' + registro : patientName.trim().toLowerCase())
     const duplicate = selectedItems.some(
-      i => i.id === pendingItem.id && i.patient_name?.trim().toLowerCase() === normalizedName
+      i => i.id === pendingItem.id && (i.patient_registro ? 'reg:' + i.patient_registro : i.patient_name?.trim().toLowerCase()) === normalizedName
     )
     if (duplicate) {
       setPatientError(
@@ -244,7 +285,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
       setChecandoRecente(true)
       try {
         const { data } = await supabase.rpc('pedido_paciente_recente', {
-          p_item_id: pendingItem.id, p_paciente: patientName.trim(), p_dias: 5,
+          p_item_id: pendingItem.id, p_paciente: patientName.trim(), p_dias: 5, p_registro: registro || null,
         })
         lista = (data as PedidoRecente[] | null) ?? []
       } catch {
@@ -270,6 +311,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
       id: pendingItem.id,
       quantity: 1,
       ...(repeticao ? { repeticao } : {}),
+      ...(registro ? { patient_registro: registro } : {}),
       patient_name: patientName.trim(),
       patient_bed: patientBed.trim(),
       patient_ward: patientWard.trim(),
@@ -284,6 +326,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
     setRecentes(null)
     setRecentesDoNome('')
     setMotivoRepeticao('')
+    setRegistro('')
   }
 
 
@@ -425,6 +468,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
                   {selectedItem.patient_name && (
                     <div className="mt-1 text-xs bg-blue-50 border border-blue-200 rounded px-2 py-1 text-blue-800">
                       <strong>Paciente:</strong> {selectedItem.patient_name} | <strong>Leito:</strong> {selectedItem.patient_bed} | <strong>Posto:</strong> {selectedItem.patient_ward}
+                      {selectedItem.patient_registro ? <> | <strong>Registro:</strong> {selectedItem.patient_registro}</> : <> | <em>digitado à mão</em></>}
                       {selectedItem.nurse_name && <> | <strong>Enf:</strong> {selectedItem.nurse_name}</>}
                       {selectedItem.doctor_name && <> | <strong>Médico:</strong> {selectedItem.doctor_name}</>}
                       {selectedItem.physio_name && <> | <strong>Fisio:</strong> {selectedItem.physio_name}</>}
@@ -559,6 +603,47 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
             Este item é individual por paciente. Para solicitar mais de um, adicione o item novamente para cada paciente diferente.
           </p>
           <div className="space-y-3">
+            {!digitarManual && !registro && (
+              <div>
+                <Label>Paciente internado *</Label>
+                <Input autoFocus value={buscaPaciente} onChange={(e) => setBuscaPaciente(e.target.value)}
+                  placeholder="Busque pelo nome, leito (ex.: 34A) ou registro" className="mt-1 bg-white" />
+                {internados === null && <p className="text-xs text-gray-500 mt-1">Carregando internados...</p>}
+                {sugestoes.length > 0 && (
+                  <div className="mt-1 border rounded-md divide-y max-h-56 overflow-y-auto bg-white">
+                    {sugestoes.map((p) => (
+                      <button type="button" key={p.registro} onClick={() => escolherInternado(p)}
+                        className="w-full text-left px-3 py-2 hover:bg-blue-50 text-sm">
+                        <span className="font-medium text-gray-900">{p.nome}</span>
+                        <span className="block text-xs text-gray-500">
+                          Leito {p.leito_label ?? '-'} · {p.posto ?? '-'} · Registro {p.registro}{p.isolamento ? ' · isolamento' : ''}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {internados !== null && buscaPaciente.trim().length >= 2 && sugestoes.length === 0 && (
+                  <p className="text-xs text-gray-500 mt-1">Nenhum internado encontrado com essa busca.</p>
+                )}
+                <button type="button" onClick={() => { setDigitarManual(true); setBuscaPaciente('') }}
+                  className="mt-2 text-xs text-blue-700 underline">
+                  Paciente não está na lista (digitar os dados)
+                </button>
+              </div>
+            )}
+            {registro && (
+              <div className="p-3 bg-blue-50 border border-blue-200 rounded-md text-sm">
+                <p className="font-semibold text-blue-900">{patientName}</p>
+                <p className="text-blue-800 text-xs">Leito {patientBed || '-'} · {patientWard || '-'} · Registro {registro}</p>
+                <button type="button" onClick={limparPaciente} className="mt-1 text-xs text-blue-700 underline">Trocar paciente</button>
+              </div>
+            )}
+            {digitarManual && !registro && (
+              <>
+                <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                  Paciente digitado à mão (fora da lista de internados).{' '}
+                  <button type="button" onClick={() => { setDigitarManual(false); limparPaciente() }} className="underline">Voltar para a lista</button>
+                </p>
             <div>
               <Label>Nome do Paciente *</Label>
               <Input value={patientName} onChange={(e) => { setPatientName(e.target.value); if (patientError) setPatientError(null); setRecentes(null); setRecentesDoNome(''); setMotivoRepeticao('') }} placeholder="Nome completo do paciente" className="mt-1" />
@@ -571,6 +656,8 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
               <Label>{ehCanula ? 'Enfermaria / Posto *' : 'Posto *'}</Label>
               <Input value={patientWard} onChange={(e) => setPatientWard(e.target.value)} placeholder="Ex: Posto 1, Posto 2, UTI" className="mt-1" />
             </div>
+              </>
+            )}
             {ehCanula ? (
               <>
                 <div>

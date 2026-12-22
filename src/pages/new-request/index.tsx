@@ -310,6 +310,7 @@ export function NewRequest() {
         notes = patientItems.map(i =>
           `[Dados do Paciente] Nome: ${i.patient_name} | Leito: ${i.patient_bed} | Posto: ${i.patient_ward}` +
           (i.nurse_name ? ` | Enfermeira: ${i.nurse_name}` : '') +
+          ((i as any).patient_registro ? ` | Registro: ${(i as any).patient_registro}` : '') +
           ((i as any).doctor_name ? ` | Médico: ${(i as any).doctor_name}` : '') +
           ((i as any).physio_name ? ` | Fisioterapeuta: ${(i as any).physio_name}` : '') +
           ((i as any).repeticao ? ` | Repetido: ${(i as any).repeticao}` : '')
