@@ -1302,6 +1302,11 @@ export function RequestDetails() {
                             <span className="text-blue-900">{parts['Enfermeira'] || '—'}</span>
                           </div>
                         </div>
+                        {parts['Repetido'] && (
+                          <div className="mt-2 p-2 bg-red-50 border-2 border-red-300 rounded text-red-800">
+                            <strong>Atenção: pedido repetido em menos de 5 dias</strong> ({parts['Repetido']})
+                          </div>
+                        )}
                       </div>
                     )
                   })}

@@ -38,6 +38,8 @@ const itemSchema = z.object({
   patient_bed: z.string().optional(),
   patient_ward: z.string().optional(),
   nurse_name: z.string().optional(),
+  // pedido repetido p/ o mesmo paciente em menos de 5 dias (Rafa 22/12)
+  repeticao: z.string().optional(),
   // Cânulas Blue Line (09/10/2026, pedido da Rafaela): médico e fisioterapeuta
   doctor_name: z.string().optional(),
   physio_name: z.string().optional(),
@@ -120,6 +122,12 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
   const pacienteCompleto = !!patientName.trim() && !!patientBed.trim() && !!patientWard.trim() &&
     (ehCanula ? !!doctorName.trim() && !!physioName.trim() : !!nurseName.trim())
   const [patientError, setPatientError] = useState<string | null>(null)
+  // Pedido do mesmo item p/ o mesmo paciente nos ultimos 5 dias (qualquer posto)
+  type PedidoRecente = { request_number: number; criado_em: string; setor: string | null; leito: string | null; solicitante: string | null }
+  const [recentes, setRecentes] = useState<PedidoRecente[] | null>(null)
+  const [recentesDoNome, setRecentesDoNome] = useState('')
+  const [motivoRepeticao, setMotivoRepeticao] = useState('')
+  const [checandoRecente, setChecandoRecente] = useState(false)
 
 
   // Cache de medication_class por item_id
@@ -215,7 +223,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
     setSelectedItems([...selectedItems, { id: item.id, quantity: 1, _uid: makeUid() }])
   }
 
-  const handleConfirmPatientItem = () => {
+  const handleConfirmPatientItem = async () => {
     if (!pendingItem || !pacienteCompleto) return
 
     // Regra: um item individual por paciente — não permite mesmo paciente duas vezes
@@ -230,9 +238,38 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
       return
     }
 
+    // Mesmo item p/ o mesmo paciente nos ultimos 5 dias: avisa e exige motivo.
+    let lista = recentes
+    if (recentesDoNome !== normalizedName) {
+      setChecandoRecente(true)
+      try {
+        const { data } = await supabase.rpc('pedido_paciente_recente', {
+          p_item_id: pendingItem.id, p_paciente: patientName.trim(), p_dias: 5,
+        })
+        lista = (data as PedidoRecente[] | null) ?? []
+      } catch {
+        lista = []
+      } finally {
+        setChecandoRecente(false)
+      }
+      setRecentes(lista)
+      setRecentesDoNome(normalizedName)
+      setMotivoRepeticao('')
+      if (lista.length > 0) return
+    }
+    if (lista && lista.length > 0 && motivoRepeticao.trim().length < 5) {
+      setPatientError('Informe o motivo de pedir de novo em menos de 5 dias.')
+      return
+    }
+    const ultimo = lista && lista.length > 0 ? lista[0] : null
+    const repeticao = ultimo
+      ? `pedido #${ultimo.request_number} de ${new Date(ultimo.criado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}. Motivo: ${motivoRepeticao.trim().replace(/\s*\|\s*/g, ' / ').replace(/\n+/g, ' ')}`
+      : undefined
+
     setSelectedItems([...selectedItems, {
       id: pendingItem.id,
       quantity: 1,
+      ...(repeticao ? { repeticao } : {}),
       patient_name: patientName.trim(),
       patient_bed: patientBed.trim(),
       patient_ward: patientWard.trim(),
@@ -244,6 +281,9 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
     setShowPatientModal(false)
     setPendingItem(null)
     setPatientError(null)
+    setRecentes(null)
+    setRecentesDoNome('')
+    setMotivoRepeticao('')
   }
 
 
@@ -390,6 +430,11 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
                       {selectedItem.physio_name && <> | <strong>Fisio:</strong> {selectedItem.physio_name}</>}
                     </div>
                   )}
+                  {selectedItem.repeticao && (
+                    <div className="mt-1 text-xs bg-red-50 border border-red-300 rounded px-2 py-1 text-red-800">
+                      <strong>Repetido em menos de 5 dias:</strong> {selectedItem.repeticao}
+                    </div>
+                  )}
                   {/* Justificativa de farmacia */}
                   {(selectedItem.justificativa_motivo || selectedItem.justificativa_patient_name) && (
                     <div className="mt-1 text-xs bg-amber-50 border border-amber-200 rounded px-2 py-1 text-amber-800 space-y-0.5">
@@ -516,7 +561,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
           <div className="space-y-3">
             <div>
               <Label>Nome do Paciente *</Label>
-              <Input value={patientName} onChange={(e) => { setPatientName(e.target.value); if (patientError) setPatientError(null) }} placeholder="Nome completo do paciente" className="mt-1" />
+              <Input value={patientName} onChange={(e) => { setPatientName(e.target.value); if (patientError) setPatientError(null); setRecentes(null); setRecentesDoNome(''); setMotivoRepeticao('') }} placeholder="Nome completo do paciente" className="mt-1" />
             </div>
             <div>
               <Label>Leito *</Label>
@@ -544,6 +589,27 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
               </div>
             )}
           </div>
+          {recentes && recentes.length > 0 && (
+            <div className="mt-3 p-3 bg-red-50 border-2 border-red-300 rounded-md text-sm text-red-800 space-y-2">
+              <p className="font-semibold">Atenção: pedido repetido em menos de 5 dias</p>
+              <p>Este item já foi pedido para <strong>{patientName.trim()}</strong>:</p>
+              <ul className="list-disc pl-5">
+                {recentes.map((r) => (
+                  <li key={r.request_number}>
+                    #{r.request_number} em {new Date(r.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                    {r.setor ? ` · ${r.setor}` : ''}{r.leito ? ` · leito ${r.leito}` : ''}{r.solicitante ? ` · ${r.solicitante}` : ''}
+                  </li>
+                ))}
+              </ul>
+              <div>
+                <Label className="text-red-800">Motivo de pedir de novo *</Label>
+                <textarea value={motivoRepeticao} onChange={(e) => { setMotivoRepeticao(e.target.value); if (patientError) setPatientError(null) }}
+                  placeholder="Ex.: colchão danificado, paciente mudou de leito..." rows={2}
+                  className="mt-1 w-full rounded-md border border-red-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-red-400" />
+              </div>
+              <p className="text-xs">O motivo fica registrado no pedido e aparece em destaque para quem aprova e atende.</p>
+            </div>
+          )}
           {patientError && (
             <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-md text-sm text-red-700">
               {patientError}
@@ -553,10 +619,10 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
             <Button variant="outline" onClick={() => { setShowPatientModal(false); setPatientError(null) }}>Cancelar</Button>
             <Button
               onClick={handleConfirmPatientItem}
-              disabled={!pacienteCompleto}
+              disabled={!pacienteCompleto || checandoRecente || (!!recentes && recentes.length > 0 && motivoRepeticao.trim().length < 5)}
               className="bg-primary-500 hover:bg-primary-600 text-white"
             >
-              Adicionar Item
+              {checandoRecente ? 'Conferindo...' : recentes && recentes.length > 0 ? 'Adicionar com motivo' : 'Adicionar Item'}
             </Button>
           </DialogFooter>
         </DialogContent>
