@@ -1525,6 +1525,9 @@ function PrintDocument({ loan, unidades, autor }: { loan: Loan; unidades: Record
   const itens = consignacao ? recebidosDoc : todos.filter((li) => li.direcao !== 'recebendo')
   const comValor = loan.categoria !== 'troca_validade' && itens.some((li) => li.valor_total != null)
   const totalGeral = itens.reduce((s, li) => s + (Number(li.valor_total) || 0), 0)
+  const usaRecebidos = recebidosDoc.length > 0 && !consignacao
+  const comValorRec = usaRecebidos && loan.categoria !== 'troca_validade' && recebidosDoc.some((li) => li.valor_total != null)
+  const totalRec = recebidosDoc.reduce((s, li) => s + (Number(li.valor_total) || 0), 0)
   return (
     <div style={{ fontFamily: 'Arial, sans-serif', fontSize: 13, color: '#000', padding: '20mm', maxWidth: '180mm', margin: '0 auto', lineHeight: 1.6 }}>
       <div style={{ textAlign: 'center', marginBottom: 6 }}>
@@ -1566,8 +1569,24 @@ function PrintDocument({ loan, unidades, autor }: { loan: Loan; unidades: Record
         <>
           <p style={{ margin: '0 0 4px' }}>Por:</p>
           <ul style={{ margin: '0 0 12px', paddingLeft: 22 }}>
-            {troca.map((t, i) => <li key={i}>{t}</li>)}
+            {troca.map((t, i) => {
+              // Valores dos recebidos no termo (Cris, 22/12).
+              const li = usaRecebidos ? recebidosDoc[i] : null
+              return (
+                <li key={i}>
+                  {t}
+                  {comValorRec && li && li.valor_total != null && (
+                    <span>
+                      {' '}· {li.valor_unit != null ? `${brl(Number(li.valor_unit))} cada = ` : ''}<strong>{brl(Number(li.valor_total))}</strong>
+                    </span>
+                  )}
+                </li>
+              )
+            })}
           </ul>
+          {comValorRec && (
+            <p style={{ margin: '0 0 12px', textAlign: 'right' }}>Valor total recebido: <strong>{brl(totalRec)}</strong></p>
+          )}
         </>
       )}
       {loan.observacao && <p style={{ margin: '0 0 12px' }}>Observação: {loan.observacao}</p>}
