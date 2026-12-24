@@ -1318,10 +1318,11 @@ export function RequestDetails() {
             )}
 
             {/* Observações gerais (notes sem dados de paciente) */}
-            {(request as any).notes && !(request as any).notes.includes('[Dados do Paciente]') && (
+            {/* Observações: o que não é linha de paciente (ex.: cânula de reserva, 24/12) */}
+            {(request as any).notes && ((request as any).notes as string).split('\n').some((l: string) => l.trim() && !l.includes('[Dados do Paciente]')) && (
               <div className="mt-6 border-t border-gray-100 pt-4">
                 <p className="text-sm text-gray-500">Observações</p>
-                <p className="font-medium text-gray-900 whitespace-pre-line mt-1">{(request as any).notes}</p>
+                <p className="font-medium text-gray-900 whitespace-pre-line mt-1">{((request as any).notes as string).split('\n').filter((l: string) => !l.includes('[Dados do Paciente]')).join('\n').trim()}</p>
               </div>
             )}
 

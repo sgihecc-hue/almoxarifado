@@ -45,6 +45,9 @@ const itemSchema = z.object({
   // Cânulas Blue Line (09/10/2026, pedido da Rafaela): médico e fisioterapeuta
   doctor_name: z.string().optional(),
   physio_name: z.string().optional(),
+  // Cânula de reserva sem paciente (Rafaela 24/12: 1 de cada p/ emergência no feriado,
+  // a pedido da Diretoria Médica). Guarda o motivo; doctor_name = quem autorizou.
+  reserva: z.string().optional(),
   _uid: z.string().optional(),
   // justificativa para itens de farmacia
   justificativa_motivo: z.string().optional(),
@@ -121,8 +124,13 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
   const [physioName, setPhysioName] = useState('')
   // Cânulas Blue Line pedem médico e fisioterapeuta no lugar da enfermeira.
   const ehCanula = !!pendingItem?.id && ITENS_POR_PACIENTE_IDS.has(pendingItem.id)
-  const pacienteCompleto = !!patientName.trim() && !!patientBed.trim() && !!patientWard.trim() &&
-    (ehCanula ? !!doctorName.trim() && !!physioName.trim() : !!nurseName.trim())
+  const [reserva, setReserva] = useState(false)
+  const [motivoReserva, setMotivoReserva] = useState('')
+  const ehReserva = ehCanula && reserva
+  const pacienteCompleto = ehReserva
+    ? motivoReserva.trim().length >= 5 && !!doctorName.trim()
+    : !!patientName.trim() && !!patientBed.trim() && !!patientWard.trim() &&
+      (ehCanula ? !!doctorName.trim() && !!physioName.trim() : !!nurseName.trim())
   const [patientError, setPatientError] = useState<string | null>(null)
   // Pedido do mesmo item p/ o mesmo paciente nos ultimos 5 dias (qualquer posto)
   type PedidoRecente = { request_number: number; criado_em: string; setor: string | null; leito: string | null; solicitante: string | null }
@@ -239,6 +247,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
       setRegistro('')
       setBuscaPaciente('')
       setDigitarManual(false)
+      setReserva(false); setMotivoReserva('')
       setRecentes(null); setRecentesDoNome(''); setMotivoRepeticao('')
       setShowPatientModal(true)
       if (!internados) {
@@ -266,6 +275,23 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
 
   const handleConfirmPatientItem = async () => {
     if (!pendingItem || !pacienteCompleto) return
+
+    // Reserva sem paciente: sem trava de paciente repetido.
+    if (ehReserva) {
+      setSelectedItems([...selectedItems, {
+        id: pendingItem.id,
+        quantity: 1,
+        reserva: motivoReserva.trim().replace(/\s*\|\s*/g, ' / ').replace(/\n+/g, ' '),
+        doctor_name: doctorName.trim(),
+        _uid: makeUid(),
+      }])
+      setShowPatientModal(false)
+      setPendingItem(null)
+      setPatientError(null)
+      setReserva(false)
+      setMotivoReserva('')
+      return
+    }
 
     // Regra: um item individual por paciente — não permite mesmo paciente duas vezes
     const normalizedName = (registro ? 'reg:' + registro : patientName.trim().toLowerCase())
@@ -474,6 +500,11 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
                       {selectedItem.physio_name && <> | <strong>Fisio:</strong> {selectedItem.physio_name}</>}
                     </div>
                   )}
+                  {selectedItem.reserva && (
+                    <div className="mt-1 text-xs bg-amber-50 border border-amber-300 rounded px-2 py-1 text-amber-900">
+                      <strong>Reserva sem paciente:</strong> {selectedItem.reserva} | <strong>Médico que autorizou:</strong> {selectedItem.doctor_name}
+                    </div>
+                  )}
                   {selectedItem.repeticao && (
                     <div className="mt-1 text-xs bg-red-50 border border-red-300 rounded px-2 py-1 text-red-800">
                       <strong>Repetido em menos de 5 dias:</strong> {selectedItem.repeticao}
@@ -602,6 +633,26 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
           <p className="text-sm text-gray-500 mb-2">
             Este item é individual por paciente. Para solicitar mais de um, adicione o item novamente para cada paciente diferente.
           </p>
+          {ehCanula && (
+            <label className="flex items-start gap-2 p-2 rounded-md border border-amber-300 bg-amber-50 text-sm text-amber-900 cursor-pointer">
+              <input type="checkbox" className="mt-0.5" checked={reserva}
+                onChange={(e) => { setReserva(e.target.checked); setPatientError(null) }} />
+              <span>Pedido de reserva, sem paciente (ex.: deixar de emergência, autorizado pela Diretoria Médica)</span>
+            </label>
+          )}
+          {ehReserva ? (
+            <div className="space-y-3">
+              <div>
+                <Label>Motivo da reserva *</Label>
+                <Input autoFocus value={motivoReserva} onChange={(e) => setMotivoReserva(e.target.value)}
+                  placeholder="Ex.: reserva p/ emergência no feriado, pedido da Diretoria Médica" className="mt-1 bg-white" />
+              </div>
+              <div>
+                <Label>Médico que autorizou *</Label>
+                <Input value={doctorName} onChange={(e) => setDoctorName(e.target.value)} placeholder="Nome do médico" className="mt-1 bg-white" />
+              </div>
+            </div>
+          ) : (
           <div className="space-y-3">
             {!digitarManual && !registro && (
               <div>
@@ -676,6 +727,7 @@ export function RequestItems({ type, estoqueSatTerreo = false, onSubmit, default
               </div>
             )}
           </div>
+          )}
           {recentes && recentes.length > 0 && (
             <div className="mt-3 p-3 bg-red-50 border-2 border-red-300 rounded-md text-sm text-red-800 space-y-2">
               <p className="font-semibold">Atenção: pedido repetido em menos de 5 dias</p>

@@ -316,6 +316,10 @@ export function NewRequest() {
           ((i as any).repeticao ? ` | Repetido: ${(i as any).repeticao}` : '')
         ).join('\n')
       }
+      // Cânula de reserva sem paciente (Rafaela 24/12): motivo e quem autorizou.
+      const reservas = [...new Set(items.filter(i => (i as any).reserva).map(i =>
+        `[Reserva sem paciente] Motivo: ${(i as any).reserva} | Médico que autorizou: ${(i as any).doctor_name ?? ''}`))]
+      if (reservas.length) notes = [notes, ...reservas].filter(Boolean).join('\n')
 
       const request = await requestService.create({
         type: tipoEfetivo!,
